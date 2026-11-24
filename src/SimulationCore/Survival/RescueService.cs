@@ -53,6 +53,7 @@ public static class RescueService
         }
 
         state.PlayerFleet.AddShip(recoveryShip);
+        state.PlayerFleet.Cargo.Clear();
         state.PlayerFleet.Food = 80;
         state.PlayerFleet.Water = 80;
         state.PlayerFleet.RepairWood = 10;

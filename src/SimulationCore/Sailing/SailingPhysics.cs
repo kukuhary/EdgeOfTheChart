@@ -1,5 +1,6 @@
 using EdgeOfTheChart.SimulationCore.Data;
 using EdgeOfTheChart.SimulationCore.Fleet;
+using EdgeOfTheChart.SimulationCore.Officers;
 using EdgeOfTheChart.SimulationCore.Survival;
 using EdgeOfTheChart.SimulationCore.World;
 
@@ -29,7 +30,8 @@ public static class SailingPhysics
         WindSample wind,
         CurrentSample current,
         bool sailsReefed,
-        double headwindReductionBonus = 0.0)
+        double headwindReductionBonus = 0.0,
+        double officerSpeedBonus = 0.0)
     {
         ArgumentNullException.ThrowIfNull(flagship);
         ArgumentNullException.ThrowIfNull(template);
@@ -102,7 +104,7 @@ public static class SailingPhysics
             modifier *= 0.75;
         }
 
-        double sailSpeed = Math.Max(0.15, template.BaseSpeed * 0.85 * rigFactor * strengthFactor * modifier);
+        double sailSpeed = Math.Max(0.15, template.BaseSpeed * 0.85 * rigFactor * strengthFactor * modifier * (1.0 + officerSpeedBonus));
         double rad = headingDegrees * Math.PI / 180.0;
         double vx = Math.Cos(rad) * sailSpeed + current.Dx;
         double vy = Math.Sin(rad) * sailSpeed + current.Dy;
@@ -148,12 +150,13 @@ public static class SailingPhysics
         WindSample wind = field.SampleWind(state.ShipX, state.ShipY, state.Clock);
         CurrentSample current = field.SampleCurrent(state.ShipX, state.ShipY);
         double headwindBonus = ComputeHeadwindBonus(flagship, catalog);
+        double officerSpeedBonus = OfficerEngine.CalculateSailingSpeedBonus(state);
 
         double inputMag = Math.Sqrt(inputX * inputX + inputY * inputY);
         if (inputMag < 0.01 || deltaHours <= 0.0)
         {
             SailingVelocityResult idleVel = CalculateVelocity(
-                flagship, template, state.HeadingDegrees, wind, current, state.PlayerFleet.SailsReefed, headwindBonus);
+                flagship, template, state.HeadingDegrees, wind, current, state.PlayerFleet.SailsReefed, headwindBonus, officerSpeedBonus);
             RevealFogAndSync(state, map, fog, catalog);
             return new MovementStepResult(
                 Moved: false,
@@ -168,7 +171,7 @@ public static class SailingPhysics
         state.HeadingDegrees = heading;
 
         SailingVelocityResult vel = CalculateVelocity(
-            flagship, template, heading, wind, current, state.PlayerFleet.SailsReefed, headwindBonus);
+            flagship, template, heading, wind, current, state.PlayerFleet.SailsReefed, headwindBonus, officerSpeedBonus);
 
         double dtDays = deltaHours / 24.0;
         double targetX = state.ShipX + vel.DeltaX * dtDays;
@@ -231,9 +234,8 @@ public static class SailingPhysics
         FogOfWarGrid fog,
         MasterDataCatalog catalog)
     {
-        int radius = 3;
-        bool hasNavigator = state.Officers.Any(o => o.AssignedRole == Officers.OfficerRole.Navigator);
-        if (hasNavigator)
+        int radius = 3 + OfficerEngine.CalculateFogRadiusBonus(state);
+        if (state.OwnedNavigationTools.Contains("tool_astrolabe", StringComparer.Ordinal))
         {
             radius += 1;
         }

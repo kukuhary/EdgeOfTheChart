@@ -48,7 +48,7 @@ horizontal_alignment = 1
 [node name="SubtitleLabel" type="Label" parent="CenterContainer/PanelContainer/VBoxContainer"]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.713726, 0.788235, 0.878431, 1)
-text = "Phase 0 부트스트랩 · 960×540 레트로 정수 스케일 · 최대 3척 정예 함대"
+text = "Phase 2 · 2D 항구 도보 탐색 · 낮/밤 암시장 · 3척 조선소 · 확장 RPG 항해사"
 horizontal_alignment = 1
 
 [node name="HSeparator" type="HSeparator" parent="CenterContainer/PanelContainer/VBoxContainer"]
@@ -78,7 +78,7 @@ text = "대양 항해 시작 (Phase 1)"
 unique_name_in_owner = true
 custom_minimum_size = Vector2(220, 38)
 layout_mode = 2
-text = "항구 도보 씬 테스트"
+text = "항구 도보 탐색 (Phase 2)"
 
 [node name="BtnNavalBattle" type="Button" parent="CenterContainer/PanelContainer/VBoxContainer/SceneButtonsGrid"]
 unique_name_in_owner = true

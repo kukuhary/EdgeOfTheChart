@@ -23,6 +23,7 @@ public static class JsonDataLoader
         var officersFile = LoadRequiredFile<OfficersFileData>(Path.Combine(dataDirectory, "officers.json"));
         var relicsFile = LoadRequiredFile<RelicsFileData>(Path.Combine(dataDirectory, "relics_and_figureheads.json"));
         var leviathansFile = LoadRequiredFile<LeviathansFileData>(Path.Combine(dataDirectory, "leviathans.json"));
+        var tradeGoodsFile = LoadRequiredFile<TradeGoodsFileData>(Path.Combine(dataDirectory, "trade_goods.json"));
 
         string scenariosDir = Path.Combine(dataDirectory, "scenarios");
         if (!Directory.Exists(scenariosDir))
@@ -50,6 +51,7 @@ public static class JsonDataLoader
         ValidateUniqueIds(officersFile.Officers.Select(o => o.Id), "항해사(officers)");
         ValidateUniqueIds(relicsFile.Items.Select(r => r.Id), "유물/선수상(relics_and_figureheads)");
         ValidateUniqueIds(leviathansFile.Leviathans.Select(l => l.Id), "거대 괴수(leviathans)");
+        ValidateUniqueIds(tradeGoodsFile.TradeGoods.Select(g => g.Id), "교역품(trade_goods)");
         ValidateUniqueIds(scenarios.Select(s => s.ScenarioId), "시나리오(scenarios)");
 
         foreach (ShipTemplateData ship in shipsFile.Ships)
@@ -74,6 +76,7 @@ public static class JsonDataLoader
             Officers = officersFile.Officers,
             RelicsAndFigureheads = relicsFile.Items,
             Leviathans = leviathansFile.Leviathans,
+            TradeGoods = tradeGoodsFile.TradeGoods,
             Scenarios = scenarios
         };
     }

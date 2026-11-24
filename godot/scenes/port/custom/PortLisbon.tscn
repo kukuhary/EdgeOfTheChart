@@ -1,0 +1,22 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="PackedScene" path="res://scenes/port/PortScene.tscn" id="1_base"]
+
+[node name="PortLisbon" instance=ExtResource("1_base")]
+
+[node name="CustomBannerLayer" type="CanvasLayer" parent="."]
+layer = 2
+
+[node name="LandmarkBadge" type="Label" parent="CustomBannerLayer"]
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -240.0
+offset_top = 66.0
+offset_right = -10.0
+offset_bottom = 88.0
+grow_horizontal = 0
+theme_override_colors/font_color = Color(0.84, 0.94, 1, 0.9)
+theme_override_font_sizes/font_size = 11
+text = "◆ 전용 거점: 벨렝 탑 · 테주 대항"
+horizontal_alignment = 2

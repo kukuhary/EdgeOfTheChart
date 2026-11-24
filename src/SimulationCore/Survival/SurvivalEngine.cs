@@ -43,17 +43,21 @@ public static class SurvivalEngine
         }
 
         int totalCrew = fleet.Ships.Sum(s => s.CrewCount);
-        int dailyNeed = Math.Max(1, (int)Math.Ceiling(totalCrew * 0.25 * (fleet.RationPercent / 100.0)));
+        int baseNeed = Math.Max(1, (int)Math.Ceiling(totalCrew * 0.25 * (fleet.RationPercent / 100.0)));
+        double purserFoodMult = OfficerEngine.CalculatePurserFoodMultiplier(state);
+        int foodNeed = purserFoodMult < 0.999
+            ? Math.Max(1, (int)Math.Round(baseNeed * purserFoodMult, MidpointRounding.AwayFromZero))
+            : baseNeed;
 
-        int actualFood = Math.Min(fleet.Food, dailyNeed);
+        int actualFood = Math.Min(fleet.Food, foodNeed);
         fleet.Food -= actualFood;
         report.FoodConsumed = actualFood;
-        bool foodDepleted = actualFood < dailyNeed;
+        bool foodDepleted = actualFood < foodNeed;
 
-        int actualWater = Math.Min(fleet.Water, dailyNeed);
+        int actualWater = Math.Min(fleet.Water, baseNeed);
         fleet.Water -= actualWater;
         report.WaterConsumed = actualWater;
-        bool waterDepleted = actualWater < dailyNeed;
+        bool waterDepleted = actualWater < baseNeed;
 
         int moraleDelta = 0;
 
@@ -85,6 +89,7 @@ public static class SurvivalEngine
         {
             fleet.ConsecutiveLowRationDays++;
             moraleDelta -= 5;
+            OfficerEngine.ApplyLoyaltyEvent(state, OfficerLoyaltyEvent.LowRationDay);
         }
         else
         {
@@ -139,9 +144,30 @@ public static class SurvivalEngine
             }
 
             report.HullDamage += finalDamage;
-            moraleDelta -= 4;
+            bool hasCapableFirstMate = state.Officers.Any(
+                o => o.AssignedRole == OfficerRole.FirstMate && o.Stats.Leadership >= 70);
+            moraleDelta -= hasCapableFirstMate ? 2 : 4;
             string reefNote = fleet.SailsReefed ? "(돛 접기로 피해 70% 경감)" : "(폭풍 직격!)";
             AddEvent(state, report, $"폭풍우 강타 {reefNote}: 기함 내구 -{finalDamage}");
+        }
+
+        int currentMonthStamp = state.Clock.Year * 12 + state.Clock.Month;
+        if (currentMonthStamp > state.LastSalaryPaidMonthStamp)
+        {
+            if (state.BankDeposit > 0)
+            {
+                int interest = Math.Max(1, (int)Math.Floor(state.BankDeposit * 0.01));
+                state.BankDeposit += interest;
+                AddEvent(state, report, $"은행 예금 월 이자 +{interest:N0} G (예금: {state.BankDeposit:N0} G)");
+            }
+
+            string? payrollMsg = OfficerEngine.ProcessMonthlyPayroll(state);
+            if (!string.IsNullOrWhiteSpace(payrollMsg))
+            {
+                report.Events.Add(payrollMsg);
+            }
+
+            state.LastSalaryPaidMonthStamp = currentMonthStamp;
         }
 
         fleet.Morale = Math.Clamp(fleet.Morale + moraleDelta, 0, 100);

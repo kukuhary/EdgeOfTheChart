@@ -45,6 +45,12 @@ public partial class TitleScreen : Control
 
     private void Navigate(GameSceneId sceneId)
     {
+        if (sceneId == GameSceneId.Port && _session?.CurrentWorld is { } world &&
+            string.IsNullOrWhiteSpace(world.CurrentPortId))
+        {
+            world.CurrentPortId = "port_lisbon";
+        }
+
         _router?.NavigateTo(sceneId);
     }
 

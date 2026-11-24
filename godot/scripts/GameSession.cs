@@ -82,6 +82,20 @@ public partial class GameSession : Node
         return $"저장 완료 ({fileName}, 탐험 타일 {CurrentWorld.ExploredTileIndices.Count}개)";
     }
 
+    public string LoadFromUserSlot(string fileName = "port_slot_1.json")
+    {
+        string savePath = ProjectSettings.GlobalizePath($"user://{fileName}");
+        if (!File.Exists(savePath))
+        {
+            return $"저장된 파일이 없습니다 ({fileName}).";
+        }
+
+        WorldState loaded = SaveSerializer.LoadFromFile(savePath);
+        CurrentWorld = loaded;
+        RebuildPhase1Runtime();
+        return $"불러오기 완료 ({fileName}, {loaded.Clock.FormattedDate}, 소지금 {loaded.Gold:N0} G)";
+    }
+
     public string RunSaveLoadSelfTest()
     {
         if (CurrentWorld is null)

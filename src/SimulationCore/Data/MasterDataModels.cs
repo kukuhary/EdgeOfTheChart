@@ -10,6 +10,7 @@ public sealed class MasterDataCatalog
     public IReadOnlyList<RelicOrFigureheadData> RelicsAndFigureheads { get; init; } = Array.Empty<RelicOrFigureheadData>();
     public IReadOnlyList<LeviathanData> Leviathans { get; init; } = Array.Empty<LeviathanData>();
     public IReadOnlyList<ScenarioData> Scenarios { get; init; } = Array.Empty<ScenarioData>();
+    public IReadOnlyList<TradeGoodData> TradeGoods { get; init; } = Array.Empty<TradeGoodData>();
 
     public PortData? FindPort(string id) =>
         Ports.FirstOrDefault(p => string.Equals(p.Id, id, StringComparison.Ordinal));
@@ -19,6 +20,12 @@ public sealed class MasterDataCatalog
 
     public OfficerData? FindOfficer(string id) =>
         Officers.FirstOrDefault(o => string.Equals(o.Id, id, StringComparison.Ordinal));
+
+    public TradeGoodData? FindTradeGood(string id) =>
+        TradeGoods.FirstOrDefault(g => string.Equals(g.Id, id, StringComparison.Ordinal));
+
+    public RelicOrFigureheadData? FindRelicOrFigurehead(string id) =>
+        RelicsAndFigureheads.FirstOrDefault(r => string.Equals(r.Id, id, StringComparison.Ordinal));
 }
 
 public sealed class PortsFileData
@@ -182,6 +189,12 @@ public sealed class OfficerData
     [JsonPropertyName("recruit_cost")]
     public int RecruitCost { get; set; }
 
+    [JsonPropertyName("monthly_salary")]
+    public int MonthlySalary { get; set; } = 80;
+
+    [JsonPropertyName("home_ports")]
+    public List<string> HomePorts { get; set; } = new();
+
     [JsonPropertyName("recommended_role")]
     public string RecommendedRole { get; set; } = "none";
 
@@ -230,8 +243,41 @@ public sealed class RelicOrFigureheadData
     [JsonPropertyName("name_ko")]
     public string NameKo { get; set; } = string.Empty;
 
+    [JsonPropertyName("price")]
+    public int Price { get; set; } = 1000;
+
+    [JsonPropertyName("black_market_only")]
+    public bool BlackMarketOnly { get; set; }
+
     [JsonPropertyName("modifiers")]
     public List<StatModifierData> Modifiers { get; set; } = new();
+}
+
+public sealed class TradeGoodsFileData
+{
+    [JsonPropertyName("trade_goods")]
+    public List<TradeGoodData> TradeGoods { get; set; } = new();
+}
+
+public sealed class TradeGoodData
+{
+    [JsonPropertyName("id")]
+    public string Id { get; set; } = string.Empty;
+
+    [JsonPropertyName("name_ko")]
+    public string NameKo { get; set; } = string.Empty;
+
+    [JsonPropertyName("category")]
+    public string Category { get; set; } = "food";
+
+    [JsonPropertyName("base_price")]
+    public int BasePrice { get; set; }
+
+    [JsonPropertyName("origin_cultures")]
+    public List<string> OriginCultures { get; set; } = new();
+
+    [JsonPropertyName("is_contraband")]
+    public bool IsContraband { get; set; }
 }
 
 public sealed class StatModifierData

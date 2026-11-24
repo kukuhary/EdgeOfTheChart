@@ -1,4 +1,5 @@
 using EdgeOfTheChart.SimulationCore.Fleet;
+using EdgeOfTheChart.SimulationCore.Officers;
 using EdgeOfTheChart.SimulationCore.Routing;
 using EdgeOfTheChart.SimulationCore.Sailing;
 using EdgeOfTheChart.SimulationCore.Survival;
@@ -384,7 +385,13 @@ public partial class WorldMapController : Node2D
         if (world.PlayerFleet.Flagship is { } flagship && _session.Catalog.FindShip(flagship.TemplateId) is { } tpl)
         {
             _lastVelocity = SailingPhysics.CalculateVelocity(
-                flagship, tpl, world.HeadingDegrees, wind, current, world.PlayerFleet.SailsReefed);
+                flagship,
+                tpl,
+                world.HeadingDegrees,
+                wind,
+                current,
+                world.PlayerFleet.SailsReefed,
+                officerSpeedBonus: OfficerEngine.CalculateSailingSpeedBonus(world));
         }
 
         _mapBuilt = true;
@@ -805,6 +812,14 @@ public partial class WorldMapController : Node2D
 
         world.CurrentPortId = port.Id;
         world.PlayerFleet.DaysAtSea = 0;
+
+        if (_router is not null)
+        {
+            world.AddVoyageLog($"{port.NameKo} 항구에 입항했습니다.");
+            _router.NavigateTo(GameSceneId.Port);
+            return;
+        }
+
         _lblPortTitle.Text = $"{port.NameKo} 부두";
         _lblPortStatus.Text = "보급품 구매, 선체 수리, 선원 휴식 및 채무 상환을 진행할 수 있습니다.";
         RefreshPortModalInfo(port, world);
@@ -870,6 +885,12 @@ public partial class WorldMapController : Node2D
     private void OnRescueConfirmPressed()
     {
         _rescueModal.Visible = false;
+        if (_router is not null)
+        {
+            _router.NavigateTo(GameSceneId.Port);
+            return;
+        }
+
         RefreshHud();
     }
 }

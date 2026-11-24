@@ -1,5 +1,6 @@
 using EdgeOfTheChart.SimulationCore.Clock;
 using EdgeOfTheChart.SimulationCore.Data;
+using EdgeOfTheChart.SimulationCore.Economy;
 using EdgeOfTheChart.SimulationCore.Factions;
 using EdgeOfTheChart.SimulationCore.Narrative;
 using EdgeOfTheChart.SimulationCore.Officers;
@@ -30,6 +31,13 @@ public sealed class WorldState
     public List<StormCell> StormCells { get; set; } = new();
     public int Gold { get; set; }
     public int Debt { get; set; }
+    public int BankDeposit { get; set; }
+    public List<string> OwnedFigureheadIds { get; set; } = new();
+    public List<string> OwnedRelicIds { get; set; } = new();
+    public List<string> OwnedNavigationTools { get; set; } = new();
+    public List<GuildContract> ActiveContracts { get; set; } = new();
+    public int LastReportedExploredTiles { get; set; }
+    public int LastSalaryPaidMonthStamp { get; set; } = 1522 * 12 + 5;
 
     public void AddVoyageLog(string message)
     {

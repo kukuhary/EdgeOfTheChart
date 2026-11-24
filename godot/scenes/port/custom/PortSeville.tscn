@@ -1,0 +1,22 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="PackedScene" path="res://scenes/port/PortScene.tscn" id="1_base"]
+
+[node name="PortSeville" instance=ExtResource("1_base")]
+
+[node name="CustomBannerLayer" type="CanvasLayer" parent="."]
+layer = 2
+
+[node name="LandmarkBadge" type="Label" parent="CustomBannerLayer"]
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -260.0
+offset_top = 66.0
+offset_right = -10.0
+offset_bottom = 88.0
+grow_horizontal = 0
+theme_override_colors/font_color = Color(1, 0.9, 0.65, 0.9)
+theme_override_font_sizes/font_size = 11
+text = "◆ 전용 거점: 황금의 탑 · 인디아스 무역항"
+horizontal_alignment = 2

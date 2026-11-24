@@ -5,6 +5,8 @@
       "slot_type": "relic",
       "category": "cursed",
       "name_ko": "저주받은 아즈텍 태양판",
+      "price": 2400,
+      "black_market_only": true,
       "modifiers": [
         { "stat": "cannon_damage_mult", "op": "add", "value": 0.30 },
         { "stat": "capture_gold_mult", "op": "add", "value": 0.40 },
@@ -17,6 +19,8 @@
       "slot_type": "relic",
       "category": "ancient",
       "name_ko": "깨진 황금 아스트롤라베",
+      "price": 1800,
+      "black_market_only": true,
       "modifiers": [
         { "stat": "fog_reveal_radius_bonus", "op": "add", "value": 2.0 },
         { "stat": "lost_island_resonance", "op": "add", "value": 1.0 }
@@ -27,6 +31,8 @@
       "slot_type": "relic",
       "category": "holy",
       "name_ko": "성 니콜라스의 유골함",
+      "price": 2200,
+      "black_market_only": true,
       "modifiers": [
         { "stat": "ghost_ship_resistance_pierce", "op": "add", "value": 1.0 },
         { "stat": "scurvy_chance_mult", "op": "mul", "value": 0.65 }
@@ -37,9 +43,45 @@
       "slot_type": "figurehead",
       "category": "eastern_legend",
       "name_ko": "해룡의 목각 두상",
+      "price": 1900,
+      "black_market_only": true,
       "modifiers": [
         { "stat": "headwind_penalty_reduction", "op": "add", "value": 0.25 },
         { "stat": "fire_arrow_damage_mult", "op": "add", "value": 0.15 }
+      ]
+    },
+    {
+      "id": "fig_wooden_madonna",
+      "slot_type": "figurehead",
+      "category": "holy",
+      "name_ko": "목각 성모상",
+      "price": 800,
+      "black_market_only": false,
+      "modifiers": [
+        { "stat": "storm_damage_mult", "op": "mul", "value": 0.80 },
+        { "stat": "morale_loss_reduction", "op": "add", "value": 0.20 }
+      ]
+    },
+    {
+      "id": "fig_bronze_lion",
+      "slot_type": "figurehead",
+      "category": "standard",
+      "name_ko": "청동 사자상",
+      "price": 950,
+      "black_market_only": false,
+      "modifiers": [
+        { "stat": "headwind_penalty_reduction", "op": "add", "value": 0.15 }
+      ]
+    },
+    {
+      "id": "relic_silver_compass",
+      "slot_type": "relic",
+      "category": "holy",
+      "name_ko": "은제 나침반",
+      "price": 1100,
+      "black_market_only": false,
+      "modifiers": [
+        { "stat": "fog_reveal_radius_bonus", "op": "add", "value": 1.0 }
       ]
     }
   ]

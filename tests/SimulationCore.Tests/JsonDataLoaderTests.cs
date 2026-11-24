@@ -39,11 +39,22 @@ public sealed class JsonDataLoaderTests
         Assert.NotNull(catalog.FindShip("ship_caravel_latina"));
         Assert.NotNull(catalog.FindShip("ship_joseon_haeryong_hybrid"));
 
-        Assert.Equal(6, catalog.Officers.Count);
+        Assert.Equal(14, catalog.Officers.Count);
         Assert.NotNull(catalog.FindOfficer("off_goncalo_alves"));
         Assert.NotNull(catalog.FindOfficer("off_choi_mugang"));
+        Assert.NotNull(catalog.FindOfficer("off_duarte_silva"));
+        Assert.NotNull(catalog.FindOfficer("off_henri_laurent"));
 
-        Assert.Equal(4, catalog.RelicsAndFigureheads.Count);
+        Assert.Equal(7, catalog.RelicsAndFigureheads.Count);
+        Assert.True(catalog.TradeGoods.Count >= 42);
+        foreach (PortData port in catalog.Ports)
+        {
+            foreach (string specialtyId in port.Specialties)
+            {
+                Assert.NotNull(catalog.FindTradeGood(specialtyId));
+            }
+        }
+
         Assert.Single(catalog.Leviathans);
         Assert.Equal("levi_atlantic_kraken", catalog.Leviathans[0].Id);
 

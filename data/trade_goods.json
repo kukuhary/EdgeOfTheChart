@@ -1,0 +1,340 @@
+{
+  "trade_goods": [
+    {
+      "id": "good_olive_oil",
+      "name_ko": "올리브 오일",
+      "category": "food",
+      "base_price": 45,
+      "origin_cultures": ["iberia", "mediterranean", "islamic"],
+      "is_contraband": false
+    },
+    {
+      "id": "good_cork",
+      "name_ko": "코르크",
+      "category": "craft",
+      "base_price": 32,
+      "origin_cultures": ["iberia"],
+      "is_contraband": false
+    },
+    {
+      "id": "good_port_wine",
+      "name_ko": "포트 와인",
+      "category": "food",
+      "base_price": 68,
+      "origin_cultures": ["iberia"],
+      "is_contraband": false
+    },
+    {
+      "id": "good_sugar",
+      "name_ko": "사탕수수 설탕",
+      "category": "food",
+      "base_price": 92,
+      "origin_cultures": ["iberia", "new_world"],
+      "is_contraband": false
+    },
+    {
+      "id": "good_madeira_wine",
+      "name_ko": "마데이라 와인",
+      "category": "food",
+      "base_price": 78,
+      "origin_cultures": ["iberia"],
+      "is_contraband": false
+    },
+    {
+      "id": "good_sherry",
+      "name_ko": "셰리주",
+      "category": "food",
+      "base_price": 64,
+      "origin_cultures": ["iberia"],
+      "is_contraband": false
+    },
+    {
+      "id": "good_toledo_steel",
+      "name_ko": "톨레도 강철검",
+      "category": "metal",
+      "base_price": 145,
+      "origin_cultures": ["iberia"],
+      "is_contraband": false
+    },
+    {
+      "id": "good_mercury",
+      "name_ko": "수은",
+      "category": "metal",
+      "base_price": 130,
+      "origin_cultures": ["iberia"],
+      "is_contraband": false
+    },
+    {
+      "id": "good_almonds",
+      "name_ko": "아몬드",
+      "category": "food",
+      "base_price": 40,
+      "origin_cultures": ["iberia", "islamic"],
+      "is_contraband": false
+    },
+    {
+      "id": "good_leather",
+      "name_ko": "가죽 세공품",
+      "category": "craft",
+      "base_price": 72,
+      "origin_cultures": ["iberia", "islamic"],
+      "is_contraband": false
+    },
+    {
+      "id": "good_saffron",
+      "name_ko": "사프란",
+      "category": "spice",
+      "base_price": 155,
+      "origin_cultures": ["iberia", "islamic"],
+      "is_contraband": false
+    },
+    {
+      "id": "good_ceramics",
+      "name_ko": "채색 도자기",
+      "category": "craft",
+      "base_price": 84,
+      "origin_cultures": ["iberia", "mediterranean"],
+      "is_contraband": false
+    },
+    {
+      "id": "good_wool_cloth",
+      "name_ko": "모직물",
+      "category": "textile",
+      "base_price": 62,
+      "origin_cultures": ["iberia", "north_europe"],
+      "is_contraband": false
+    },
+    {
+      "id": "good_ironware",
+      "name_ko": "철기구",
+      "category": "metal",
+      "base_price": 76,
+      "origin_cultures": ["iberia", "north_europe"],
+      "is_contraband": false
+    },
+    {
+      "id": "good_salt",
+      "name_ko": "천일염",
+      "category": "food",
+      "base_price": 24,
+      "origin_cultures": ["iberia", "mediterranean"],
+      "is_contraband": false
+    },
+    {
+      "id": "good_coral",
+      "name_ko": "붉은 산호",
+      "category": "luxury",
+      "base_price": 165,
+      "origin_cultures": ["mediterranean", "islamic"],
+      "is_contraband": false
+    },
+    {
+      "id": "good_dates",
+      "name_ko": "대추야자",
+      "category": "food",
+      "base_price": 38,
+      "origin_cultures": ["islamic"],
+      "is_contraband": false
+    },
+    {
+      "id": "good_carpets",
+      "name_ko": "양탄자",
+      "category": "luxury",
+      "base_price": 170,
+      "origin_cultures": ["islamic"],
+      "is_contraband": false
+    },
+    {
+      "id": "good_soap",
+      "name_ko": "마르세유 비누",
+      "category": "craft",
+      "base_price": 54,
+      "origin_cultures": ["mediterranean"],
+      "is_contraband": false
+    },
+    {
+      "id": "good_lavender",
+      "name_ko": "라벤더 향유",
+      "category": "spice",
+      "base_price": 88,
+      "origin_cultures": ["mediterranean"],
+      "is_contraband": false
+    },
+    {
+      "id": "good_wine",
+      "name_ko": "지중해 포도주",
+      "category": "food",
+      "base_price": 52,
+      "origin_cultures": ["mediterranean", "iberia"],
+      "is_contraband": false
+    },
+    {
+      "id": "good_marble",
+      "name_ko": "대리석",
+      "category": "craft",
+      "base_price": 115,
+      "origin_cultures": ["mediterranean"],
+      "is_contraband": false
+    },
+    {
+      "id": "good_velvet",
+      "name_ko": "벨벳 직물",
+      "category": "textile",
+      "base_price": 148,
+      "origin_cultures": ["mediterranean"],
+      "is_contraband": false
+    },
+    {
+      "id": "good_ivory",
+      "name_ko": "상아",
+      "category": "luxury",
+      "base_price": 210,
+      "origin_cultures": ["islamic"],
+      "is_contraband": false
+    },
+    {
+      "id": "good_citrus",
+      "name_ko": "지중해 감귤",
+      "category": "food",
+      "base_price": 34,
+      "origin_cultures": ["mediterranean", "iberia"],
+      "is_contraband": false
+    },
+    {
+      "id": "good_sulfur",
+      "name_ko": "유황",
+      "category": "metal",
+      "base_price": 86,
+      "origin_cultures": ["mediterranean"],
+      "is_contraband": false
+    },
+    {
+      "id": "good_silk",
+      "name_ko": "비단",
+      "category": "textile",
+      "base_price": 195,
+      "origin_cultures": ["east_asia", "mediterranean"],
+      "is_contraband": false
+    },
+    {
+      "id": "good_murano_glass",
+      "name_ko": "무라노 유리공예",
+      "category": "luxury",
+      "base_price": 175,
+      "origin_cultures": ["mediterranean"],
+      "is_contraband": false
+    },
+    {
+      "id": "good_paper",
+      "name_ko": "양피지·고급지",
+      "category": "craft",
+      "base_price": 66,
+      "origin_cultures": ["mediterranean"],
+      "is_contraband": false
+    },
+    {
+      "id": "good_linen",
+      "name_ko": "아마포",
+      "category": "textile",
+      "base_price": 58,
+      "origin_cultures": ["north_europe"],
+      "is_contraband": false
+    },
+    {
+      "id": "good_cheese",
+      "name_ko": "네덜란드 치즈",
+      "category": "food",
+      "base_price": 46,
+      "origin_cultures": ["north_europe"],
+      "is_contraband": false
+    },
+    {
+      "id": "good_herring",
+      "name_ko": "염장 청어",
+      "category": "food",
+      "base_price": 28,
+      "origin_cultures": ["north_europe"],
+      "is_contraband": false
+    },
+    {
+      "id": "good_wool",
+      "name_ko": "양모",
+      "category": "textile",
+      "base_price": 50,
+      "origin_cultures": ["north_europe"],
+      "is_contraband": false
+    },
+    {
+      "id": "good_tin",
+      "name_ko": "주석",
+      "category": "metal",
+      "base_price": 94,
+      "origin_cultures": ["north_europe"],
+      "is_contraband": false
+    },
+    {
+      "id": "good_ale",
+      "name_ko": "에일 맥주",
+      "category": "food",
+      "base_price": 36,
+      "origin_cultures": ["north_europe"],
+      "is_contraband": false
+    },
+    {
+      "id": "good_ginseng",
+      "name_ko": "고려 인삼",
+      "category": "spice",
+      "base_price": 240,
+      "origin_cultures": ["east_asia"],
+      "is_contraband": false
+    },
+    {
+      "id": "good_celadon",
+      "name_ko": "청자",
+      "category": "luxury",
+      "base_price": 225,
+      "origin_cultures": ["east_asia"],
+      "is_contraband": false
+    },
+    {
+      "id": "good_pepper",
+      "name_ko": "후추",
+      "category": "spice",
+      "base_price": 185,
+      "origin_cultures": ["islamic"],
+      "is_contraband": false
+    },
+    {
+      "id": "good_egyptian_cotton",
+      "name_ko": "이집트 면직물",
+      "category": "textile",
+      "base_price": 112,
+      "origin_cultures": ["islamic"],
+      "is_contraband": false
+    },
+    {
+      "id": "good_frankincense",
+      "name_ko": "유향",
+      "category": "spice",
+      "base_price": 160,
+      "origin_cultures": ["islamic"],
+      "is_contraband": false
+    },
+    {
+      "id": "good_contraband_spices",
+      "name_ko": "밀수 정향",
+      "category": "contraband",
+      "base_price": 220,
+      "origin_cultures": [],
+      "is_contraband": true
+    },
+    {
+      "id": "good_forbidden_manuscript",
+      "name_ko": "금서 필사본",
+      "category": "contraband",
+      "base_price": 260,
+      "origin_cultures": [],
+      "is_contraband": true
+    }
+  ]
+}

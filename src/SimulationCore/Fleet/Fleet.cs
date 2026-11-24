@@ -22,8 +22,71 @@ public sealed class Fleet
     public int ConsecutiveLowRationDays { get; set; } = 0;
     public int MutinyRisk { get; set; } = 0;
     public int LastForageDayStamp { get; set; } = -10;
+    public List<CargoEntry> Cargo { get; set; } = new();
 
     public Ship? Flagship => Ships.Count > 0 ? Ships[0] : null;
+    public int TotalCargoCapacity => Ships.Sum(s => s.CabinCargoSlots);
+    public int UsedCargoSpace => Cargo.Sum(c => c.Quantity);
+    public int FreeCargoSpace => Math.Max(0, TotalCargoCapacity - UsedCargoSpace);
+
+    public int GetCargoQuantity(string goodId)
+    {
+        CargoEntry? entry = Cargo.FirstOrDefault(c => string.Equals(c.GoodId, goodId, StringComparison.Ordinal));
+        return entry?.Quantity ?? 0;
+    }
+
+    public void AddCargo(string goodId, int quantity, int unitBuyPrice)
+    {
+        if (quantity <= 0)
+        {
+            throw new ArgumentOutOfRangeException(nameof(quantity), "화물 추가 수량은 1 이상이어야 합니다.");
+        }
+
+        if (quantity > FreeCargoSpace)
+        {
+            throw new InvalidOperationException($"적재 공간이 부족합니다 (필요: {quantity}, 여유: {FreeCargoSpace}).");
+        }
+
+        CargoEntry? existing = Cargo.FirstOrDefault(c => string.Equals(c.GoodId, goodId, StringComparison.Ordinal));
+        if (existing is null)
+        {
+            Cargo.Add(new CargoEntry
+            {
+                GoodId = goodId,
+                Quantity = quantity,
+                AverageBuyPrice = Math.Max(0, unitBuyPrice)
+            });
+            return;
+        }
+
+        long totalValue = (long)existing.Quantity * existing.AverageBuyPrice + (long)quantity * Math.Max(0, unitBuyPrice);
+        int newQuantity = existing.Quantity + quantity;
+        existing.Quantity = newQuantity;
+        existing.AverageBuyPrice = (int)Math.Round(totalValue / (double)newQuantity);
+    }
+
+    public int RemoveCargo(string goodId, int quantity)
+    {
+        if (quantity <= 0)
+        {
+            throw new ArgumentOutOfRangeException(nameof(quantity), "화물 반출 수량은 1 이상이어야 합니다.");
+        }
+
+        CargoEntry? existing = Cargo.FirstOrDefault(c => string.Equals(c.GoodId, goodId, StringComparison.Ordinal));
+        if (existing is null || existing.Quantity < quantity)
+        {
+            throw new InvalidOperationException($"보유 화물 '{goodId}' 수량이 부족합니다.");
+        }
+
+        int averagePrice = existing.AverageBuyPrice;
+        existing.Quantity -= quantity;
+        if (existing.Quantity <= 0)
+        {
+            Cargo.Remove(existing);
+        }
+
+        return averagePrice;
+    }
 
     public bool TryAddShip(Ship ship)
     {
