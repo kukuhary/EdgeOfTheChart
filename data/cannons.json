@@ -1,0 +1,59 @@
+{
+  "cannons": [
+    {
+      "id": "cannon_pedrero",
+      "name_ko": "페드리로",
+      "min_range": 1,
+      "max_range": 2,
+      "base_power": 10,
+      "price": 0,
+      "min_industry_dev": 0,
+      "special_effect": "none",
+      "description": "저렴하고 가벼운 초기 소형포"
+    },
+    {
+      "id": "cannon_demi_culverin",
+      "name_ko": "데미컬버린",
+      "min_range": 1,
+      "max_range": 4,
+      "base_power": 13,
+      "price": 650,
+      "min_industry_dev": 40,
+      "special_effect": "none",
+      "description": "균형 잡힌 중장거리 견제포"
+    },
+    {
+      "id": "cannon_culverin",
+      "name_ko": "컬버린",
+      "min_range": 2,
+      "max_range": 5,
+      "base_power": 16,
+      "price": 1200,
+      "min_industry_dev": 55,
+      "special_effect": "none",
+      "description": "장거리 정밀 저격용 장포"
+    },
+    {
+      "id": "cannon_heavy_cannon",
+      "name_ko": "캐논",
+      "min_range": 1,
+      "max_range": 2,
+      "base_power": 24,
+      "price": 1700,
+      "min_industry_dev": 65,
+      "special_effect": "none",
+      "description": "초근거리 압도적 선체 파괴력"
+    },
+    {
+      "id": "cannon_chongtong",
+      "name_ko": "천자총통",
+      "min_range": 1,
+      "max_range": 3,
+      "base_power": 15,
+      "price": 2100,
+      "min_industry_dev": 70,
+      "special_effect": "ignite",
+      "description": "명중 시 화재 상태이상 부여 및 유령선 유효타"
+    }
+  ]
+}

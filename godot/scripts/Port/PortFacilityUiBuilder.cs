@@ -20,6 +20,8 @@ public sealed class PortUiState
     public int RefitGuns { get; set; }
     public int RefitCargo { get; set; }
     public string StatusMessage { get; set; } = string.Empty;
+    public bool LastActionSucceeded { get; set; } = true;
+    public bool ResetScrollRequested { get; set; }
 }
 
 public sealed class PortFacilityUiBuilder
@@ -28,20 +30,23 @@ public sealed class PortFacilityUiBuilder
     private readonly PortUiState _uiState;
     private readonly Action _refreshAll;
     private readonly Action _closeFacilityModal;
-    private readonly Action _departToWorldMap;
+    private readonly Action _requestDepartToWorldMap;
+    private readonly Action _onSaveLoaded;
 
     public PortFacilityUiBuilder(
         GameSession session,
         PortUiState uiState,
         Action refreshAll,
         Action closeFacilityModal,
-        Action departToWorldMap)
+        Action requestDepartToWorldMap,
+        Action onSaveLoaded)
     {
         _session = session;
         _uiState = uiState;
         _refreshAll = refreshAll;
         _closeFacilityModal = closeFacilityModal;
-        _departToWorldMap = departToWorldMap;
+        _requestDepartToWorldMap = requestDepartToWorldMap;
+        _onSaveLoaded = onSaveLoaded;
     }
 
     public void BuildFacilityContent(
@@ -72,9 +77,13 @@ public sealed class PortFacilityUiBuilder
             ? new Color(0.98f, 0.45f, 0.45f, 1f)
             : new Color(0.95f, 0.84f, 0.57f, 1f));
 
-        statusLabel.Text = string.IsNullOrWhiteSpace(_uiState.StatusMessage)
-            ? $"소지금 {world.Gold:N0} G | 적재 {world.PlayerFleet.UsedCargoSpace}/{world.PlayerFleet.TotalCargoCapacity} | 함대 {world.PlayerFleet.Ships.Count}/{Fleet.MaxShips}척"
-            : _uiState.StatusMessage;
+        bool hasStatus = !string.IsNullOrWhiteSpace(_uiState.StatusMessage);
+        statusLabel.Text = hasStatus
+            ? _uiState.StatusMessage
+            : $"소지금 {world.Gold:N0} G | 적재 {world.PlayerFleet.UsedCargoSpace}/{world.PlayerFleet.TotalCargoCapacity} | 함대 {world.PlayerFleet.Ships.Count}/{Fleet.MaxShips}척";
+        statusLabel.AddThemeColorOverride("font_color", !hasStatus || _uiState.LastActionSucceeded
+            ? new Color(0.564706f, 0.878431f, 0.690196f, 1f)
+            : new Color(0.98f, 0.52f, 0.48f, 1f));
 
         switch (facilityId)
         {
@@ -136,7 +145,7 @@ public sealed class PortFacilityUiBuilder
         {
             Ship ship = world.PlayerFleet.Ships[i];
             string roleTag = i == 0 ? "[기함]" : $"[요함 {i}]";
-            string cannonName = ShipyardEngine.FindCannon(ship.CannonTypeId)?.NameKo ?? ship.CannonTypeId;
+            string cannonName = ShipyardEngine.FindCannon(catalog, ship.CannonTypeId)?.NameKo ?? ship.CannonTypeId;
             string figName = string.IsNullOrWhiteSpace(ship.FigureheadId)
                 ? "없음"
                 : catalog.FindRelicOrFigurehead(ship.FigureheadId)?.NameKo ?? ship.FigureheadId;
@@ -171,7 +180,7 @@ public sealed class PortFacilityUiBuilder
                 }
             }
 
-            string personalitiesText = officer.Personalities.Count > 0 ? string.Join(", ", officer.Personalities) : "평범";
+            string personalitiesText = Officer.FormatPersonalitiesKo(officer.Personalities);
             var info = new Label
             {
                 Text =
@@ -251,6 +260,32 @@ public sealed class PortFacilityUiBuilder
         AddActionButton(supplyRow, "라임 +2 (70G)", () => RunAction(() => PortFacilityEngine.ResupplyAtHarbor(world, 0, 0, 0, 2)));
         AddActionButton(supplyRow, "포탄 +20 (120G)", () => RunAction(() => PortFacilityEngine.ResupplyAtHarbor(world, 0, 0, 0, 0, 20)));
 
+        ResupplyEstimate est15 = PortFacilityEngine.EstimateResupplyForDays(world, 15);
+        ResupplyEstimate est30 = PortFacilityEngine.EstimateResupplyForDays(world, 30);
+        var bulkRow = new HBoxContainer();
+        bulkRow.AddThemeConstantOverride("separation", 8);
+        body.AddChild(bulkRow);
+
+        var btn15 = new Button
+        {
+            Text = est15.AddFood == 0 && est15.AddWater == 0
+                ? "15일치 보급 충족"
+                : $"15일치 일괄 보급 (+식량{est15.AddFood}/식수{est15.AddWater}, {est15.EstimatedCost:N0}G)",
+            Disabled = est15.AddFood == 0 && est15.AddWater == 0
+        };
+        btn15.Pressed += () => RunAction(() => PortFacilityEngine.ResupplyForDays(world, 15));
+        bulkRow.AddChild(btn15);
+
+        var btn30 = new Button
+        {
+            Text = est30.AddFood == 0 && est30.AddWater == 0
+                ? "30일치 보급 충족"
+                : $"30일치 일괄 보급 (+식량{est30.AddFood}/식수{est30.AddWater}, {est30.EstimatedCost:N0}G)",
+            Disabled = est30.AddFood == 0 && est30.AddWater == 0
+        };
+        btn30.Pressed += () => RunAction(() => PortFacilityEngine.ResupplyForDays(world, 30));
+        bulkRow.AddChild(btn30);
+
         AddSectionHeader(body, "선원 배급률 설정");
         var rationRow = new HBoxContainer();
         rationRow.AddThemeConstantOverride("separation", 8);
@@ -259,23 +294,45 @@ public sealed class PortFacilityUiBuilder
         AddRoleButton(rationRow, "50% 비상", fleet.RationPercent == 50, () =>
         {
             fleet.SetRationPercent(50);
+            _uiState.LastActionSucceeded = true;
             _uiState.StatusMessage = "배급률을 50%로 설정했습니다.";
             _refreshAll();
         });
         AddRoleButton(rationRow, "75% 절약", fleet.RationPercent == 75, () =>
         {
             fleet.SetRationPercent(75);
+            _uiState.LastActionSucceeded = true;
             _uiState.StatusMessage = "배급률을 75%로 설정했습니다.";
             _refreshAll();
         });
         AddRoleButton(rationRow, "100% 정상", fleet.RationPercent == 100, () =>
         {
             fleet.SetRationPercent(100);
+            _uiState.LastActionSucceeded = true;
             _uiState.StatusMessage = "배급률을 100%로 설정했습니다.";
             _refreshAll();
         });
 
         AddSectionHeader(body, "출항");
+        DepartureCheckResult readiness = PortFacilityEngine.EvaluateDepartureReadiness(world);
+        var readinessLbl = new Label { AutowrapMode = TextServer.AutowrapMode.WordSmart };
+        if (readiness.HasBlockers)
+        {
+            readinessLbl.Text = $"✖ 출항 불가: {string.Join(" / ", readiness.Blockers)}";
+            readinessLbl.AddThemeColorOverride("font_color", new Color(0.98f, 0.48f, 0.45f, 1f));
+        }
+        else if (readiness.HasWarnings)
+        {
+            readinessLbl.Text = $"⚠ 주의: {string.Join(" / ", readiness.Warnings)}";
+            readinessLbl.AddThemeColorOverride("font_color", new Color(1.0f, 0.78f, 0.40f, 1f));
+        }
+        else
+        {
+            readinessLbl.Text = $"✓ 출항 준비 양호 (1일 소모: 식량 {est15.DailyFoodNeed} / 식수 {est15.DailyWaterNeed})";
+            readinessLbl.AddThemeColorOverride("font_color", new Color(0.56f, 0.88f, 0.69f, 1f));
+        }
+        body.AddChild(readinessLbl);
+
         var departRow = new HBoxContainer();
         departRow.AddThemeConstantOverride("separation", 10);
         body.AddChild(departRow);
@@ -285,7 +342,7 @@ public sealed class PortFacilityUiBuilder
             Text = "⚓ 출항하기 (대양 항해로)",
             CustomMinimumSize = new Vector2(240, 38)
         };
-        btnDepart.Pressed += () => _departToWorldMap();
+        btnDepart.Pressed += () => _requestDepartToWorldMap();
         departRow.AddChild(btnDepart);
 
         var btnStay = new Button
@@ -307,16 +364,19 @@ public sealed class PortFacilityUiBuilder
         AddRoleButton(subTabsRow, "1. 선박 매매 (3척 제한)", _uiState.ShipyardTabIndex == 0, () =>
         {
             _uiState.ShipyardTabIndex = 0;
+            _uiState.ResetScrollRequested = true;
             _refreshAll();
         });
         AddRoleButton(subTabsRow, "2. 선실 배분 개조", _uiState.ShipyardTabIndex == 1, () =>
         {
             _uiState.ShipyardTabIndex = 1;
+            _uiState.ResetScrollRequested = true;
             _refreshAll();
         });
         AddRoleButton(subTabsRow, "3. 수리 · 선수상 · 대포 · 유물", _uiState.ShipyardTabIndex == 2, () =>
         {
             _uiState.ShipyardTabIndex = 2;
+            _uiState.ResetScrollRequested = true;
             _refreshAll();
         });
 
@@ -372,6 +432,7 @@ public sealed class PortFacilityUiBuilder
                     AddActionButton(warnBox, $"'{owned.Name}' 교체 (매각 +{refund:N0} G → {netText})", () =>
                     {
                         ShipPurchaseResult res = ShipyardEngine.BuyShipReplacing(world, catalog, portId, tplId, replaceId);
+                        _uiState.LastActionSucceeded = res.Success;
                         _uiState.StatusMessage = res.Message;
                         if (res.Success)
                         {
@@ -384,6 +445,7 @@ public sealed class PortFacilityUiBuilder
                 AddActionButton(warnBox, "교체 구매 취소", () =>
                 {
                     _uiState.PendingReplaceTemplateId = null;
+                    _uiState.LastActionSucceeded = true;
                     _uiState.StatusMessage = "선박 교체 구매를 취소했습니다.";
                     _refreshAll();
                 });
@@ -415,6 +477,7 @@ public sealed class PortFacilityUiBuilder
                 AddActionButton(row, "기함 지정", () =>
                 {
                     world.PlayerFleet.AssignFlagship(idx);
+                    _uiState.LastActionSucceeded = true;
                     _uiState.StatusMessage = $"'{ship.Name}'을(를) 새 기함으로 임명했습니다.";
                     _refreshAll();
                 });
@@ -447,6 +510,7 @@ public sealed class PortFacilityUiBuilder
             AddActionButton(row, "건조 구매", () =>
             {
                 ShipPurchaseResult res = ShipyardEngine.BuyShip(world, catalog, portId, tplId);
+                _uiState.LastActionSucceeded = res.Success;
                 _uiState.StatusMessage = res.Message;
                 if (res.RequiresReplacement)
                 {
@@ -486,6 +550,7 @@ public sealed class PortFacilityUiBuilder
         }
 
         int sum = _uiState.RefitCrew + _uiState.RefitGuns + _uiState.RefitCargo;
+        int remainingCap = Math.Max(0, ship.TotalCapacity - sum);
         int diff = Math.Abs(_uiState.RefitCrew - ship.CabinCrewSlots)
                  + Math.Abs(_uiState.RefitGuns - ship.CabinGunSlots)
                  + Math.Abs(_uiState.RefitCargo - ship.CabinCargoSlots);
@@ -493,21 +558,28 @@ public sealed class PortFacilityUiBuilder
 
         body.AddChild(new Label
         {
-            Text = $"대상: {ship.Name} ({tpl.NameKo}) | 총 용적 사용: {sum}/{ship.TotalCapacity} | 최소 선원 {ship.MinCrew} (현재 탑승 {ship.CrewCount}) | 최대 포실 {tpl.MaxGunSlots} | 예상 비용: {estCost:N0} G",
+            Text = $"대상: {ship.Name} ({tpl.NameKo}) | 용적 사용: {sum}/{ship.TotalCapacity} (남은 용적 {remainingCap}) | 최소 선원 {ship.MinCrew} (현재 {ship.CrewCount}) | 최대 포실 {tpl.MaxGunSlots} | 예상 비용: {estCost:N0} G",
             AutowrapMode = TextServer.AutowrapMode.WordSmart
         });
 
+        int minAllowedCrew = Math.Max(ship.MinCrew, ship.CrewCount);
         AddCabinStepper(body, "선원실", _uiState.RefitCrew,
-            () => { _uiState.RefitCrew = Math.Max(Math.Max(ship.MinCrew, ship.CrewCount), _uiState.RefitCrew - 5); _refreshAll(); },
-            () => { _uiState.RefitCrew += 5; _refreshAll(); });
+            () => { _uiState.RefitCrew = Math.Max(minAllowedCrew, _uiState.RefitCrew - 5); _refreshAll(); },
+            () => { _uiState.RefitCrew = Math.Min(ship.TotalCapacity - _uiState.RefitGuns - _uiState.RefitCargo, _uiState.RefitCrew + 5); _refreshAll(); },
+            () => { _uiState.RefitCrew = Math.Max(minAllowedCrew, _uiState.RefitCrew - 1); _refreshAll(); },
+            () => { _uiState.RefitCrew = Math.Min(ship.TotalCapacity - _uiState.RefitGuns - _uiState.RefitCargo, _uiState.RefitCrew + 1); _refreshAll(); });
 
         AddCabinStepper(body, "포실", _uiState.RefitGuns,
             () => { _uiState.RefitGuns = Math.Max(0, _uiState.RefitGuns - 5); _refreshAll(); },
-            () => { _uiState.RefitGuns = Math.Min(tpl.MaxGunSlots, _uiState.RefitGuns + 5); _refreshAll(); });
+            () => { _uiState.RefitGuns = Math.Min(Math.Min(tpl.MaxGunSlots, ship.TotalCapacity - _uiState.RefitCrew - _uiState.RefitCargo), _uiState.RefitGuns + 5); _refreshAll(); },
+            () => { _uiState.RefitGuns = Math.Max(0, _uiState.RefitGuns - 1); _refreshAll(); },
+            () => { _uiState.RefitGuns = Math.Min(Math.Min(tpl.MaxGunSlots, ship.TotalCapacity - _uiState.RefitCrew - _uiState.RefitCargo), _uiState.RefitGuns + 1); _refreshAll(); });
 
         AddCabinStepper(body, "적재창", _uiState.RefitCargo,
             () => { _uiState.RefitCargo = Math.Max(0, _uiState.RefitCargo - 5); _refreshAll(); },
-            () => { _uiState.RefitCargo += 5; _refreshAll(); });
+            () => { _uiState.RefitCargo = Math.Min(ship.TotalCapacity - _uiState.RefitCrew - _uiState.RefitGuns, _uiState.RefitCargo + 5); _refreshAll(); },
+            () => { _uiState.RefitCargo = Math.Max(0, _uiState.RefitCargo - 1); _refreshAll(); },
+            () => { _uiState.RefitCargo = Math.Min(ship.TotalCapacity - _uiState.RefitCrew - _uiState.RefitGuns, _uiState.RefitCargo + 1); _refreshAll(); });
 
         var applyRow = new HBoxContainer();
         applyRow.AddThemeConstantOverride("separation", 8);
@@ -517,6 +589,7 @@ public sealed class PortFacilityUiBuilder
         {
             (bool ok, string msg) = ShipyardEngine.RefitCabins(
                 world, catalog, ship.Id, _uiState.RefitCrew, _uiState.RefitGuns, _uiState.RefitCargo);
+            _uiState.LastActionSucceeded = ok;
             _uiState.StatusMessage = msg;
             if (ok)
             {
@@ -524,6 +597,15 @@ public sealed class PortFacilityUiBuilder
             }
             _refreshAll();
         });
+
+        if (remainingCap > 0)
+        {
+            AddActionButton(applyRow, $"남은 용적(+{remainingCap}) → 적재창", () =>
+            {
+                _uiState.RefitCargo += remainingCap;
+                _refreshAll();
+            });
+        }
 
         AddActionButton(applyRow, "초기화", () =>
         {
@@ -547,25 +629,32 @@ public sealed class PortFacilityUiBuilder
             return;
         }
 
-        AddSectionHeader(body, $"대포 장착 (현재: {ShipyardEngine.FindCannon(ship.CannonTypeId)?.NameKo ?? ship.CannonTypeId})");
-        var cannonRow = new HBoxContainer();
-        cannonRow.AddThemeConstantOverride("separation", 6);
-        body.AddChild(cannonRow);
+        CannonData? equippedCannon = ShipyardEngine.FindCannon(catalog, ship.CannonTypeId);
+        AddSectionHeader(body, $"대포 장착 (현재: {equippedCannon?.NameKo ?? ship.CannonTypeId} | 항구 공업도 {port.IndustryDev})");
+        var cannonGrid = new GridContainer { Columns = 2 };
+        cannonGrid.AddThemeConstantOverride("h_separation", 6);
+        cannonGrid.AddThemeConstantOverride("v_separation", 6);
+        body.AddChild(cannonGrid);
 
-        foreach (CannonSpec cannon in ShipyardEngine.Cannons)
+        foreach (CannonData cannon in ShipyardEngine.GetCannons(catalog))
         {
-            bool equipped = string.Equals(ship.CannonTypeId, cannon.Id, StringComparison.Ordinal);
+            bool equipped = string.Equals(equippedCannon?.Id ?? ship.CannonTypeId, cannon.Id, StringComparison.Ordinal);
             string cannonId = cannon.Id;
-            AddRoleButton(cannonRow, $"{cannon.NameKo}({cannon.Price}G)", equipped, () =>
-                RunAction(() => ShipyardEngine.EquipCannon(world, port.Id, ship.Id, cannonId)));
+            string fireTag = cannon.SpecialEffect == "ignite" ? " · 화재" : string.Empty;
+            AddRoleButton(
+                cannonGrid,
+                $"{cannon.NameKo} (사거리 {cannon.MinRange}~{cannon.MaxRange} · 위력 {cannon.BasePower}{fireTag} · {cannon.Price:N0}G · 공업{cannon.MinIndustryDev})",
+                equipped,
+                () => RunAction(() => ShipyardEngine.EquipCannon(world, catalog, port.Id, ship.Id, cannonId)));
         }
 
         AddSectionHeader(body, "선수상 장착");
         string currentFigName = string.IsNullOrWhiteSpace(ship.FigureheadId)
             ? "없음"
             : catalog.FindRelicOrFigurehead(ship.FigureheadId)?.NameKo ?? ship.FigureheadId;
-        var figRow = new HBoxContainer();
-        figRow.AddThemeConstantOverride("separation", 6);
+        var figRow = new HFlowContainer();
+        figRow.AddThemeConstantOverride("h_separation", 6);
+        figRow.AddThemeConstantOverride("v_separation", 6);
         body.AddChild(figRow);
         figRow.AddChild(new Label { Text = $"현재 선수상: {currentFigName}" });
         if (!string.IsNullOrWhiteSpace(ship.FigureheadId))
@@ -582,8 +671,9 @@ public sealed class PortFacilityUiBuilder
         int shipIdx = world.PlayerFleet.Ships.IndexOf(ship);
         int maxRelics = shipIdx == 0 ? 2 : 1;
         AddSectionHeader(body, $"유물 슬롯 ({ship.RelicIds.Count}/{maxRelics}개)");
-        var relicRow = new HBoxContainer();
-        relicRow.AddThemeConstantOverride("separation", 6);
+        var relicRow = new HFlowContainer();
+        relicRow.AddThemeConstantOverride("h_separation", 6);
+        relicRow.AddThemeConstantOverride("v_separation", 6);
         body.AddChild(relicRow);
         foreach (string eqRelicId in ship.RelicIds.ToList())
         {
@@ -635,10 +725,29 @@ public sealed class PortFacilityUiBuilder
                 SizeFlagsHorizontal = Control.SizeFlags.ExpandFill
             });
 
+            if (q.OwnedQuantity > 0)
+            {
+                int estProfit = (q.SellPrice - q.AverageBuyPrice) * q.OwnedQuantity;
+                string sign = estProfit >= 0 ? "+" : "";
+                var profitLbl = new Label { Text = $"({sign}{estProfit:N0}G)" };
+                profitLbl.AddThemeColorOverride("font_color", estProfit >= 0
+                    ? new Color(0.56f, 0.90f, 0.66f, 1f)
+                    : new Color(0.98f, 0.52f, 0.48f, 1f));
+                row.AddChild(profitLbl);
+            }
+
             string goodId = q.GoodId;
             string portId = port.Id;
+            int maxQty = MarketEngine.CalculateMaxBuyQuantity(world, q);
             AddActionButton(row, "+1", () => RunAction(() => MarketEngine.BuyGood(world, catalog, portId, goodId, 1, isBlackMarket)));
             AddActionButton(row, "+10", () => RunAction(() => MarketEngine.BuyGood(world, catalog, portId, goodId, 10, isBlackMarket)));
+            var btnMax = new Button
+            {
+                Text = $"Max({maxQty})",
+                Disabled = maxQty <= 0
+            };
+            btnMax.Pressed += () => RunAction(() => MarketEngine.BuyGood(world, catalog, portId, goodId, maxQty, isBlackMarket));
+            row.AddChild(btnMax);
 
             if (q.OwnedQuantity > 0)
             {
@@ -693,7 +802,7 @@ public sealed class PortFacilityUiBuilder
                 body.AddChild(row);
 
                 string recRole = Officer.GetRoleLabelKo(Officer.ParseRole(off.RecommendedRole));
-                string pers = string.Join(", ", off.Personalities);
+                string pers = Officer.FormatPersonalitiesKo(off.Personalities);
                 row.AddChild(new Label
                 {
                     Text = $"{off.NameKo} [{recRole}] | 항해 Lv.{off.NavLevel} · 전투 Lv.{off.CombatLevel} | 조타 {off.Stats.Helm} 측량 {off.Stats.Survey} 협상 {off.Stats.Negotiate} 포술 {off.Stats.Gunnery} 지휘 {off.Stats.Leadership} | 성격: {pers} | 월급 {off.MonthlySalary}G",
@@ -745,13 +854,23 @@ public sealed class PortFacilityUiBuilder
             row.AddChild(new Label { Text = $"항해 일지 슬롯 {s}", CustomMinimumSize = new Vector2(140, 0) });
             AddActionButton(row, "저장하기", () =>
             {
+                _uiState.LastActionSucceeded = true;
                 _uiState.StatusMessage = _session.SaveToUserSlot(file);
                 _refreshAll();
             });
             AddActionButton(row, "불러오기", () =>
             {
-                _uiState.StatusMessage = _session.LoadFromUserSlot(file);
-                _refreshAll();
+                bool ok = _session.TryLoadFromUserSlot(file, out string loadMsg);
+                _uiState.LastActionSucceeded = ok;
+                _uiState.StatusMessage = loadMsg;
+                if (ok)
+                {
+                    _onSaveLoaded();
+                }
+                else
+                {
+                    _refreshAll();
+                }
             });
         }
     }
@@ -800,9 +919,10 @@ public sealed class PortFacilityUiBuilder
 
                 int owned = world.PlayerFleet.GetCargoQuantity(c.RequiredGoodId);
                 bool atTarget = string.Equals(c.TargetPortId, port.Id, StringComparison.Ordinal);
+                int daysLeft = Math.Max(0, c.DeadlineDayStamp - world.Clock.DayStamp);
                 row.AddChild(new Label
                 {
-                    Text = $"{c.TitleKo} | 보수 {c.RewardGold:N0}G | 납품 보유 {owned}/{c.RequiredQuantity} {(atTarget ? "[도착!]" : "")}",
+                    Text = $"{c.TitleKo} | 보수 {c.RewardGold:N0}G | 기한 D-{daysLeft} | 납품 {owned}/{c.RequiredQuantity} {(atTarget ? "[도착!]" : "")}",
                     SizeFlagsHorizontal = Control.SizeFlags.ExpandFill
                 });
 
@@ -824,8 +944,17 @@ public sealed class PortFacilityUiBuilder
                 SizeFlagsHorizontal = Control.SizeFlags.ExpandFill
             });
 
-            GuildContract contractCopy = c;
-            AddActionButton(row, "수주", () => RunAction(() => PortFacilityEngine.AcceptContract(world, contractCopy)));
+            bool alreadyAccepted = world.ActiveContracts.Any(
+                a => string.Equals(a.ContractId, c.ContractId, StringComparison.Ordinal));
+            if (alreadyAccepted)
+            {
+                row.AddChild(new Button { Text = "수주중", Disabled = true });
+            }
+            else
+            {
+                GuildContract contractCopy = c;
+                AddActionButton(row, "수주", () => RunAction(() => PortFacilityEngine.AcceptContract(world, contractCopy)));
+            }
         }
     }
 
@@ -921,20 +1050,30 @@ public sealed class PortFacilityUiBuilder
         }
     }
 
-    private static void AddCabinStepper(VBoxContainer body, string label, int value, Action onMinus, Action onPlus)
+    private static void AddCabinStepper(
+        VBoxContainer body,
+        string label,
+        int value,
+        Action onMinus5,
+        Action onPlus5,
+        Action onMinus1,
+        Action onPlus1)
     {
         var row = new HBoxContainer();
-        row.AddThemeConstantOverride("separation", 8);
+        row.AddThemeConstantOverride("separation", 6);
         body.AddChild(row);
 
-        row.AddChild(new Label { Text = $"{label}: {value}", CustomMinimumSize = new Vector2(140, 0) });
-        AddActionButton(row, "-5", onMinus);
-        AddActionButton(row, "+5", onPlus);
+        row.AddChild(new Label { Text = $"{label}: {value}", CustomMinimumSize = new Vector2(120, 0) });
+        AddActionButton(row, "-5", onMinus5);
+        AddActionButton(row, "-1", onMinus1);
+        AddActionButton(row, "+1", onPlus1);
+        AddActionButton(row, "+5", onPlus5);
     }
 
     private void RunAction(Func<(bool Success, string Message)> action)
     {
-        (_, string msg) = action();
+        (bool ok, string msg) = action();
+        _uiState.LastActionSucceeded = ok;
         _uiState.StatusMessage = msg;
         _refreshAll();
     }

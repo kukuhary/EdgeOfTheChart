@@ -1,4 +1,5 @@
 using EdgeOfTheChart.SimulationCore.Data;
+using EdgeOfTheChart.SimulationCore.Economy;
 using EdgeOfTheChart.SimulationCore.Fleet;
 using EdgeOfTheChart.SimulationCore.Officers;
 using EdgeOfTheChart.SimulationCore.Sailing;
@@ -151,23 +152,9 @@ public static class SurvivalEngine
             AddEvent(state, report, $"폭풍우 강타 {reefNote}: 기함 내구 -{finalDamage}");
         }
 
-        int currentMonthStamp = state.Clock.Year * 12 + state.Clock.Month;
-        if (currentMonthStamp > state.LastSalaryPaidMonthStamp)
+        foreach (string timeEvt in WorldTimeSettlement.ProcessPendingEvents(state))
         {
-            if (state.BankDeposit > 0)
-            {
-                int interest = Math.Max(1, (int)Math.Floor(state.BankDeposit * 0.01));
-                state.BankDeposit += interest;
-                AddEvent(state, report, $"은행 예금 월 이자 +{interest:N0} G (예금: {state.BankDeposit:N0} G)");
-            }
-
-            string? payrollMsg = OfficerEngine.ProcessMonthlyPayroll(state);
-            if (!string.IsNullOrWhiteSpace(payrollMsg))
-            {
-                report.Events.Add(payrollMsg);
-            }
-
-            state.LastSalaryPaidMonthStamp = currentMonthStamp;
+            report.Events.Add(timeEvt);
         }
 
         fleet.Morale = Math.Clamp(fleet.Morale + moraleDelta, 0, 100);
@@ -357,6 +344,7 @@ public static class SurvivalEngine
         state.Gold -= actualCost;
 
         state.Clock.AdvanceHours(24);
+        WorldTimeSettlement.ProcessPendingEvents(state);
         Fleet.Fleet fleet = state.PlayerFleet;
         fleet.Morale = Math.Max(fleet.Morale, 85);
         fleet.MutinyRisk = 0;

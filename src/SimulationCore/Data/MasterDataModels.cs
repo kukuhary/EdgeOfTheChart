@@ -11,6 +11,7 @@ public sealed class MasterDataCatalog
     public IReadOnlyList<LeviathanData> Leviathans { get; init; } = Array.Empty<LeviathanData>();
     public IReadOnlyList<ScenarioData> Scenarios { get; init; } = Array.Empty<ScenarioData>();
     public IReadOnlyList<TradeGoodData> TradeGoods { get; init; } = Array.Empty<TradeGoodData>();
+    public IReadOnlyList<CannonData> Cannons { get; init; } = Array.Empty<CannonData>();
 
     public PortData? FindPort(string id) =>
         Ports.FirstOrDefault(p => string.Equals(p.Id, id, StringComparison.Ordinal));
@@ -26,6 +27,23 @@ public sealed class MasterDataCatalog
 
     public RelicOrFigureheadData? FindRelicOrFigurehead(string id) =>
         RelicsAndFigureheads.FirstOrDefault(r => string.Equals(r.Id, id, StringComparison.Ordinal));
+
+    public CannonData? FindCannon(string id)
+    {
+        if (string.IsNullOrWhiteSpace(id))
+        {
+            return null;
+        }
+
+        string normalizedId = id switch
+        {
+            "cannon_demicannon" => "cannon_demi_culverin",
+            "cannon_carronade" => "cannon_heavy_cannon",
+            _ => id
+        };
+
+        return Cannons.FirstOrDefault(c => string.Equals(c.Id, normalizedId, StringComparison.Ordinal));
+    }
 }
 
 public sealed class PortsFileData
@@ -440,4 +458,40 @@ public sealed class TargetDeltaData
 
     [JsonPropertyName("delta")]
     public int Delta { get; set; }
+}
+
+public sealed class CannonsFileData
+{
+    [JsonPropertyName("cannons")]
+    public List<CannonData> Cannons { get; set; } = new();
+}
+
+public sealed class CannonData
+{
+    [JsonPropertyName("id")]
+    public string Id { get; set; } = string.Empty;
+
+    [JsonPropertyName("name_ko")]
+    public string NameKo { get; set; } = string.Empty;
+
+    [JsonPropertyName("min_range")]
+    public int MinRange { get; set; }
+
+    [JsonPropertyName("max_range")]
+    public int MaxRange { get; set; }
+
+    [JsonPropertyName("base_power")]
+    public int BasePower { get; set; }
+
+    [JsonPropertyName("price")]
+    public int Price { get; set; }
+
+    [JsonPropertyName("min_industry_dev")]
+    public int MinIndustryDev { get; set; }
+
+    [JsonPropertyName("special_effect")]
+    public string SpecialEffect { get; set; } = "none";
+
+    [JsonPropertyName("description")]
+    public string Description { get; set; } = string.Empty;
 }

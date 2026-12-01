@@ -30,7 +30,7 @@ public sealed class SaveSerializerTests
         Assert.True(PortFacilityEngine.BuyShopItem(original, catalog, "fig_wooden_madonna", isBlackMarket: false).Success);
         Assert.True(PortFacilityEngine.BuyShopItem(original, catalog, "tool_astrolabe", isBlackMarket: false).Success);
         Assert.True(ShipyardEngine.EquipFigurehead(original, catalog, original.PlayerFleet.Flagship!.Id, "fig_wooden_madonna").Success);
-        Assert.True(ShipyardEngine.EquipCannon(original, "port_lisbon", original.PlayerFleet.Flagship!.Id, "cannon_culverin").Success);
+        Assert.True(ShipyardEngine.EquipCannon(original, catalog, "port_lisbon", original.PlayerFleet.Flagship!.Id, "cannon_culverin").Success);
         Assert.True(MarketEngine.BuyGood(original, catalog, "port_lisbon", "good_port_wine", 12).Success);
         Assert.True(PortFacilityEngine.DepositGold(original, 1500).Success);
         Assert.True(OfficerEngine.RecruitOfficer(original, catalog, "off_duarte_silva").Success);

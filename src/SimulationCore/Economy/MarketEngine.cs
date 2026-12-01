@@ -18,6 +18,19 @@ public sealed record MarketQuote(
 
 public static class MarketEngine
 {
+    public static int CalculateMaxBuyQuantity(WorldState state, MarketQuote quote)
+    {
+        ArgumentNullException.ThrowIfNull(state);
+        ArgumentNullException.ThrowIfNull(quote);
+
+        if (quote.BuyPrice <= 0)
+        {
+            return 0;
+        }
+
+        return Math.Max(0, Math.Min(state.PlayerFleet.FreeCargoSpace, state.Gold / quote.BuyPrice));
+    }
+
     public static IReadOnlyList<MarketQuote> GetPortMarketQuotes(
         WorldState state,
         MasterDataCatalog catalog,

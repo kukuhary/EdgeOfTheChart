@@ -139,5 +139,6 @@ public sealed class OfficerSystemTests
 
         Assert.DoesNotContain(state.Officers, o => o.Id == "off_duarte_silva");
         Assert.Contains(state.Officers, o => o.Id == "off_goncalo_alves"); // 초기 동료는 이탈하지 않음
+        Assert.Equal("충직, 신중, 탐욕", Officer.FormatPersonalitiesKo(new[] { "loyal", "cautious", "greedy" }));
     }
 }

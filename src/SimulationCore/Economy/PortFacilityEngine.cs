@@ -14,10 +14,120 @@ public sealed record ShopItemOffer(
     int Price,
     string Description);
 
+public sealed record ResupplyEstimate(
+    int Days,
+    int AddFood,
+    int AddWater,
+    int EstimatedCost,
+    int DailyFoodNeed,
+    int DailyWaterNeed);
+
+public sealed record DepartureCheckResult(
+    IReadOnlyList<string> Blockers,
+    IReadOnlyList<string> Warnings)
+{
+    public bool HasBlockers => Blockers.Count > 0;
+    public bool HasWarnings => Warnings.Count > 0;
+}
+
 public static class PortFacilityEngine
 {
     public const int MaxBankLoan = 5000;
     public const int MaxActiveContracts = 3;
+
+    public static (int DailyFoodNeed, int DailyWaterNeed) CalculateDailySupplyNeed(WorldState state)
+    {
+        ArgumentNullException.ThrowIfNull(state);
+
+        int totalCrew = Math.Max(1, state.PlayerFleet.Ships.Sum(s => s.CrewCount));
+        int baseNeed = Math.Max(1, (int)Math.Ceiling(totalCrew * 0.25 * (state.PlayerFleet.RationPercent / 100.0)));
+        double purserFoodMult = OfficerEngine.CalculatePurserFoodMultiplier(state);
+        int foodNeed = purserFoodMult < 0.999
+            ? Math.Max(1, (int)Math.Round(baseNeed * purserFoodMult, MidpointRounding.AwayFromZero))
+            : baseNeed;
+
+        return (foodNeed, baseNeed);
+    }
+
+    public static ResupplyEstimate EstimateResupplyForDays(WorldState state, int days)
+    {
+        ArgumentNullException.ThrowIfNull(state);
+
+        int targetDays = Math.Max(1, days);
+        (int dailyFood, int dailyWater) = CalculateDailySupplyNeed(state);
+        int addFood = Math.Max(0, dailyFood * targetDays - state.PlayerFleet.Food);
+        int addWater = Math.Max(0, dailyWater * targetDays - state.PlayerFleet.Water);
+
+        int rawCost = addFood * 2 + addWater * 1;
+        double discount = OfficerEngine.CalculatePurserBuyDiscount(state);
+        int finalCost = rawCost <= 0 ? 0 : Math.Max(1, (int)Math.Round(rawCost * (1.0 - discount)));
+
+        return new ResupplyEstimate(targetDays, addFood, addWater, finalCost, dailyFood, dailyWater);
+    }
+
+    public static (bool Success, string Message) ResupplyForDays(WorldState state, int days)
+    {
+        ArgumentNullException.ThrowIfNull(state);
+
+        ResupplyEstimate est = EstimateResupplyForDays(state, days);
+        if (est.AddFood == 0 && est.AddWater == 0)
+        {
+            return (false, $"이미 {est.Days}일치 이상의 식량과 식수가 적재되어 있습니다.");
+        }
+
+        return ResupplyAtHarbor(state, est.AddFood, est.AddWater, 0, 0, 0);
+    }
+
+    public static DepartureCheckResult EvaluateDepartureReadiness(WorldState state)
+    {
+        ArgumentNullException.ThrowIfNull(state);
+
+        var blockers = new List<string>();
+        var warnings = new List<string>();
+
+        if (state.PlayerFleet.Ships.Count == 0)
+        {
+            blockers.Add("출항할 함선이 없습니다.");
+        }
+        else
+        {
+            foreach (Ship ship in state.PlayerFleet.Ships)
+            {
+                if (ship.CrewCount < ship.MinCrew)
+                {
+                    blockers.Add($"'{ship.Name}' 선원이 최소 운항 인원보다 부족합니다 ({ship.CrewCount}/{ship.MinCrew}명). 술집에서 선원을 모집하세요.");
+                }
+            }
+        }
+
+        (int dailyFood, int dailyWater) = CalculateDailySupplyNeed(state);
+        int foodDays = state.PlayerFleet.Food / Math.Max(1, dailyFood);
+        int waterDays = state.PlayerFleet.Water / Math.Max(1, dailyWater);
+
+        if (state.PlayerFleet.Food == 0 || foodDays < 5)
+        {
+            warnings.Add($"식량이 부족합니다 (현재 {state.PlayerFleet.Food}, 약 {foodDays}일치).");
+        }
+
+        if (state.PlayerFleet.Water == 0 || waterDays < 5)
+        {
+            warnings.Add($"식수가 부족합니다 (현재 {state.PlayerFleet.Water}, 약 {waterDays}일치).");
+        }
+
+        for (int i = 1; i < state.PlayerFleet.Ships.Count; i++)
+        {
+            Ship escort = state.PlayerFleet.Ships[i];
+            bool hasCaptain = state.Officers.Any(
+                o => o.AssignedRole == OfficerRole.EscortCaptain &&
+                     string.Equals(o.AssignedShipId, escort.Id, StringComparison.Ordinal));
+            if (!hasCaptain)
+            {
+                warnings.Add($"요함 '{escort.Name}'에 요함 선장이 배정되지 않았습니다 (항해 속도 -8%).");
+            }
+        }
+
+        return new DepartureCheckResult(blockers, warnings);
+    }
 
     public static (bool Success, string Message) ResupplyAtHarbor(
         WorldState state,
@@ -156,6 +266,7 @@ public static class PortFacilityEngine
             ? 8 - state.Clock.Hour
             : (24 - state.Clock.Hour) + 8;
         state.Clock.AdvanceHours(hoursToMorning);
+        IReadOnlyList<string> timeEvents = WorldTimeSettlement.ProcessPendingEvents(state);
 
         Fleet.Fleet fleet = state.PlayerFleet;
         fleet.Morale = Math.Max(fleet.Morale, 85);
@@ -166,7 +277,11 @@ public static class PortFacilityEngine
         state.Flags.SetFlag("mutiny_suppressed_this_voyage", false);
 
         string msg = $"여관에서 아침(08:00)까지 휴식 (-{actualCost:N0} G): 사기 {fleet.Morale}, 피로와 괴혈병 회복.";
-        state.AddVoyageLog(msg);
+        if (timeEvents.Count > 0)
+        {
+            msg = $"{msg} | {string.Join(" | ", timeEvents)}";
+        }
+        state.AddVoyageLog($"여관에서 아침(08:00)까지 휴식 (-{actualCost:N0} G): 사기 {fleet.Morale}, 피로와 괴혈병 회복.");
         return (true, msg);
     }
 
@@ -196,8 +311,13 @@ public static class PortFacilityEngine
         }
 
         state.Clock.AdvanceHours(hoursToAdvance);
+        IReadOnlyList<string> timeEvents = WorldTimeSettlement.ProcessPendingEvents(state);
         string msg = $"여관에서 시간을 보내 {label}이 되었습니다 ({state.Clock.FormattedDate}).";
         state.AddVoyageLog(msg);
+        if (timeEvents.Count > 0)
+        {
+            msg = $"{msg} | {string.Join(" | ", timeEvents)}";
+        }
         return (true, msg);
     }
 
@@ -288,7 +408,7 @@ public static class PortFacilityEngine
         }
 
         var contracts = new List<GuildContract>();
-        int seed = Math.Abs(originPortId.GetHashCode()) + state.Clock.DayStamp / 7;
+        int seed = Math.Abs(ComputeStableHash(originPortId)) + state.Clock.DayStamp / 7;
 
         for (int i = 0; i < Math.Min(3, candidates.Count); i++)
         {
@@ -557,5 +677,18 @@ public static class PortFacilityEngine
         string msg = $"{shopName}에서 '{offer.NameKo}' 구매 완료 (-{offer.Price:N0} G).";
         state.AddVoyageLog(msg);
         return (true, msg);
+    }
+
+    private static int ComputeStableHash(string input)
+    {
+        unchecked
+        {
+            int hash = 23;
+            foreach (char ch in input)
+            {
+                hash = hash * 31 + ch;
+            }
+            return hash;
+        }
     }
 }

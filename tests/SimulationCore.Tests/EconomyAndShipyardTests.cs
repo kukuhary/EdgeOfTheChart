@@ -139,4 +139,96 @@ public sealed class EconomyAndShipyardTests
         Assert.True(PortFacilityEngine.CompleteContract(state, contract.TargetPortId, contract.ContractId).Success);
         Assert.Equal(goldBeforeReward + contract.RewardGold, state.Gold);
     }
+
+    [Fact]
+    public void Shipyard_EquipCannon_UsesCatalogAndSupportsLegacyIds()
+    {
+        MasterDataCatalog catalog = JsonDataLoader.LoadFromDirectory(JsonDataLoaderTests.LocateDataDirectory());
+        WorldState state = WorldState.CreateNewGameSample(catalog, "hero_diego");
+        state.Gold = 10000;
+        Ship flagship = state.PlayerFleet.Flagship!;
+
+        // 마데이라(공업도 35)에서는 공업도 40 이상 필요한 데미컬버린 장착 불가
+        (bool lowIndOk, _) = ShipyardEngine.EquipCannon(state, catalog, "port_madeira", flagship.Id, "cannon_demi_culverin");
+        Assert.False(lowIndOk);
+
+        // 리스본(공업도 75)에서는 천자총통 장착 가능 및 자금 차감 확인
+        int goldBefore = state.Gold;
+        (bool ok, _) = ShipyardEngine.EquipCannon(state, catalog, "port_lisbon", flagship.Id, "cannon_chongtong");
+        Assert.True(ok);
+        Assert.Equal("cannon_chongtong", flagship.CannonTypeId);
+        Assert.Equal(goldBefore - 2100, state.Gold);
+
+        // 구 세이브 대포 ID 매핑 확인 (cannon_carronade -> cannon_heavy_cannon)
+        (bool legacyOk, _) = ShipyardEngine.EquipCannon(state, catalog, "port_lisbon", flagship.Id, "cannon_carronade");
+        Assert.True(legacyOk);
+        Assert.Equal("cannon_heavy_cannon", flagship.CannonTypeId);
+    }
+
+    [Fact]
+    public void WorldTimeSettlement_ProcessesMultiMonthInterestPayrollAndContractDeadlines()
+    {
+        MasterDataCatalog catalog = JsonDataLoader.LoadFromDirectory(JsonDataLoaderTests.LocateDataDirectory());
+        WorldState state = WorldState.CreateNewGameSample(catalog, "hero_diego");
+        state.Gold = 5000;
+        state.BankDeposit = 1000;
+
+        GuildContract contract = PortFacilityEngine.GeneratePortContracts(state, catalog, "port_lisbon").First();
+        Assert.True(PortFacilityEngine.AcceptContract(state, contract).Success);
+        int portugalRelBefore = state.Factions.First(f => f.Id == "faction_portugal").RelationScore;
+        int loyaltyBefore = state.Officers[0].Loyalty;
+
+        // 65일 경과(약 2개월) 후 여관 휴식으로 월말 정산 + 기한 만료 동시 트리거
+        state.Clock.AdvanceHours(65 * 24);
+        (bool rested, string restMsg) = PortFacilityEngine.RestUntilMorning(state);
+        Assert.True(rested);
+        Assert.Contains("이자", restMsg);
+
+        // 2개월 경과 동안 매월 예금(1000 -> +10 이자 -80 급여 = 930 -> +9 이자 -80 급여 = 859) 및 여관 휴식비(100) 차감 확인
+        Assert.Equal(859, state.BankDeposit);
+        Assert.Equal(5000 - 100, state.Gold);
+        Assert.True(state.Officers[0].Loyalty > loyaltyBefore);
+
+        // 기한 초과 의뢰 만료 및 발주국 우호도 -3 확인
+        Assert.Empty(state.ActiveContracts);
+        Assert.Equal(portugalRelBefore - 3, state.Factions.First(f => f.Id == "faction_portugal").RelationScore);
+    }
+
+    [Fact]
+    public void HarborBulkResupply_DepartureReadiness_MarketMax_AndDeterministicContracts()
+    {
+        MasterDataCatalog catalog = JsonDataLoader.LoadFromDirectory(JsonDataLoaderTests.LocateDataDirectory());
+        WorldState state = WorldState.CreateNewGameSample(catalog, "hero_diego");
+        state.Gold = 5000;
+
+        // 길드 의뢰 결정론성 검증
+        var c1 = PortFacilityEngine.GeneratePortContracts(state, catalog, "port_lisbon");
+        var c2 = PortFacilityEngine.GeneratePortContracts(state, catalog, "port_lisbon");
+        Assert.Equal(c1.Select(c => c.ContractId), c2.Select(c => c.ContractId));
+
+        // 30일치 일괄 보급 검증
+        state.PlayerFleet.Food = 20;
+        state.PlayerFleet.Water = 10;
+        ResupplyEstimate est30 = PortFacilityEngine.EstimateResupplyForDays(state, 30);
+        Assert.True(est30.AddFood > 0 && est30.AddWater > 0);
+        Assert.True(PortFacilityEngine.ResupplyForDays(state, 30).Success);
+        Assert.True(state.PlayerFleet.Food >= est30.DailyFoodNeed * 30);
+        Assert.True(state.PlayerFleet.Water >= est30.DailyWaterNeed * 30);
+
+        // 출항 준비 검증: 식량 부족 경고 vs 최소 선원 미달 차단
+        state.PlayerFleet.Food = 5;
+        DepartureCheckResult warnCheck = PortFacilityEngine.EvaluateDepartureReadiness(state);
+        Assert.False(warnCheck.HasBlockers);
+        Assert.True(warnCheck.HasWarnings);
+
+        state.PlayerFleet.Flagship!.CrewCount = state.PlayerFleet.Flagship.MinCrew - 1;
+        DepartureCheckResult blockCheck = PortFacilityEngine.EvaluateDepartureReadiness(state);
+        Assert.True(blockCheck.HasBlockers);
+
+        // 교역소 Max 매수 가능 수량 검증
+        MarketQuote wine = MarketEngine.GetPortMarketQuotes(state, catalog, "port_lisbon")
+            .First(q => q.GoodId == "good_port_wine");
+        int maxQty = MarketEngine.CalculateMaxBuyQuantity(state, wine);
+        Assert.Equal(Math.Min(state.PlayerFleet.FreeCargoSpace, state.Gold / wine.BuyPrice), maxQty);
+    }
 }

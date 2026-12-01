@@ -73,7 +73,17 @@ public static class ProceduralPortAtlas
         _ => TileCobbleRoad
     };
 
-    public static ImageTexture BuildPlayerTexture()
+    public static ImageTexture BuildPlayerTexture() => BuildPlayerWalkFrames().Idle;
+
+    public static (ImageTexture Idle, ImageTexture StepA, ImageTexture StepB) BuildPlayerWalkFrames()
+    {
+        return (
+            BuildPlayerFrameTexture(bobY: 0, leftBootOffset: 0, rightBootOffset: 0),
+            BuildPlayerFrameTexture(bobY: -1, leftBootOffset: -1, rightBootOffset: 1),
+            BuildPlayerFrameTexture(bobY: 0, leftBootOffset: 1, rightBootOffset: -1));
+    }
+
+    private static ImageTexture BuildPlayerFrameTexture(int bobY, int leftBootOffset, int rightBootOffset)
     {
         Image img = Image.CreateEmpty(32, 32, false, Image.Format.Rgba8);
         img.Fill(new Color(0, 0, 0, 0));
@@ -86,23 +96,66 @@ public static class ProceduralPortAtlas
         Color boots = new(0.24f, 0.16f, 0.10f, 1f);
 
         // 삼각모자
-        FillRect(img, 9, 4, 14, 3, hat);
-        FillRect(img, 11, 2, 10, 3, hat);
-        FillRect(img, 11, 6, 10, 1, goldTrim);
+        FillRect(img, 9, 4 + bobY, 14, 3, hat);
+        FillRect(img, 11, 2 + bobY, 10, 3, hat);
+        FillRect(img, 11, 6 + bobY, 10, 1, goldTrim);
 
         // 얼굴
-        FillRect(img, 12, 7, 8, 6, skin);
-        img.SetPixel(14, 9, Colors.Black);
-        img.SetPixel(17, 9, Colors.Black);
+        FillRect(img, 12, 7 + bobY, 8, 6, skin);
+        img.SetPixel(14, 9 + bobY, Colors.Black);
+        img.SetPixel(17, 9 + bobY, Colors.Black);
 
         // 망토와 항해 코트
-        FillRect(img, 9, 13, 14, 10, cape);
-        FillRect(img, 11, 13, 10, 10, coat);
-        FillRect(img, 11, 18, 10, 1, goldTrim);
+        FillRect(img, 9, 13 + bobY, 14, 10, cape);
+        FillRect(img, 11, 13 + bobY, 10, 10, coat);
+        FillRect(img, 11, 18 + bobY, 10, 1, goldTrim);
 
         // 다리/장화
-        FillRect(img, 12, 23, 3, 6, boots);
-        FillRect(img, 17, 23, 3, 6, boots);
+        FillRect(img, 12, 23 + bobY + leftBootOffset, 3, 6, boots);
+        FillRect(img, 17, 23 + bobY + rightBootOffset, 3, 6, boots);
+
+        return ImageTexture.CreateFromImage(img);
+    }
+
+    public static ImageTexture BuildShadowTexture()
+    {
+        Image img = Image.CreateEmpty(32, 32, false, Image.Format.Rgba8);
+        img.Fill(new Color(0, 0, 0, 0));
+
+        for (int y = 24; y <= 30; y++)
+        {
+            for (int x = 7; x <= 24; x++)
+            {
+                double nx = (x - 15.5) / 8.5;
+                double ny = (y - 27.0) / 3.0;
+                if (nx * nx + ny * ny <= 1.0)
+                {
+                    img.SetPixel(x, y, new Color(0.02f, 0.03f, 0.06f, 0.42f));
+                }
+            }
+        }
+
+        return ImageTexture.CreateFromImage(img);
+    }
+
+    public static ImageTexture BuildClickMarkerTexture()
+    {
+        Image img = Image.CreateEmpty(32, 32, false, Image.Format.Rgba8);
+        img.Fill(new Color(0, 0, 0, 0));
+
+        Color gold = new(0.98f, 0.86f, 0.36f, 0.92f);
+        Color fill = new(0.98f, 0.86f, 0.36f, 0.16f);
+        FillRect(img, 2, 2, 28, 28, fill);
+
+        // 4개 모서리 브래킷
+        FillRect(img, 2, 2, 8, 2, gold);
+        FillRect(img, 2, 2, 2, 8, gold);
+        FillRect(img, 22, 2, 8, 2, gold);
+        FillRect(img, 28, 2, 2, 8, gold);
+        FillRect(img, 2, 28, 8, 2, gold);
+        FillRect(img, 2, 22, 2, 8, gold);
+        FillRect(img, 22, 28, 8, 2, gold);
+        FillRect(img, 28, 22, 2, 8, gold);
 
         return ImageTexture.CreateFromImage(img);
     }
@@ -177,6 +230,22 @@ public static class ProceduralPortAtlas
                     new Color(0.74f, 0.64f, 0.46f, 1f),
                     new Color(0.66f, 0.56f, 0.39f, 1f),
                     new Color(0.82f, 0.74f, 0.58f, 1f)),
+                "north_europe" => (
+                    new Color(0.34f, 0.40f, 0.50f, 1f),
+                    new Color(0.26f, 0.31f, 0.40f, 1f),
+                    new Color(0.84f, 0.82f, 0.78f, 1f),
+                    new Color(0.70f, 0.68f, 0.64f, 1f),
+                    new Color(0.48f, 0.50f, 0.54f, 1f),
+                    new Color(0.40f, 0.42f, 0.46f, 1f),
+                    new Color(0.74f, 0.75f, 0.76f, 1f)),
+                "east_asia" => (
+                    new Color(0.24f, 0.27f, 0.32f, 1f),
+                    new Color(0.17f, 0.20f, 0.24f, 1f),
+                    new Color(0.89f, 0.85f, 0.74f, 1f),
+                    new Color(0.74f, 0.67f, 0.54f, 1f),
+                    new Color(0.62f, 0.55f, 0.44f, 1f),
+                    new Color(0.52f, 0.46f, 0.36f, 1f),
+                    new Color(0.78f, 0.72f, 0.58f, 1f)),
                 _ => ( // iberia default
                     new Color(0.72f, 0.28f, 0.20f, 1f),
                     new Color(0.58f, 0.21f, 0.15f, 1f),

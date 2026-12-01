@@ -105,6 +105,31 @@ public sealed class PortMapAndScheduleTests
         Assert.True(nightTarget.IsFacilityOpen);
     }
 
+    [Fact]
+    public void FindPath_RoutesAroundBuildingsSnapsWallClicksAndRejectsWater()
+    {
+        MasterDataCatalog catalog = JsonDataLoader.LoadFromDirectory(JsonDataLoaderTests.LocateDataDirectory());
+        PortState lisbon = PortState.FromData(catalog.FindPort("port_lisbon")!);
+        PortMapGrid map = PortMapBuilder.Build(lisbon);
+
+        // 스폰 지점에서 북쪽 길드 문(12, 8)까지 경로 탐색 성공
+        IReadOnlyList<(double X, double Y)> pathToGuild = map.FindPath(map.SpawnX, map.SpawnY, 12, 8);
+        Assert.NotEmpty(pathToGuild);
+        Assert.Equal((12.5, 8.5), pathToGuild[^1]);
+        foreach ((double wx, double wy) in pathToGuild)
+        {
+            Assert.True(map.IsWalkable((int)Math.Floor(wx), (int)Math.Floor(wy)));
+        }
+
+        // 조선소 건물 지붕/벽(5, 14) 클릭 시 인접 보행 타일로 자동 스냅
+        IReadOnlyList<(double X, double Y)> pathToBuilding = map.FindPath(map.SpawnX, map.SpawnY, 5, 14);
+        Assert.NotEmpty(pathToBuilding);
+
+        // 남쪽 테주강 물 타일(10, 24) 클릭 시 빈 경로 반환
+        IReadOnlyList<(double X, double Y)> pathToWater = map.FindPath(map.SpawnX, map.SpawnY, 10, 24);
+        Assert.Empty(pathToWater);
+    }
+
     private static HashSet<(int X, int Y)> ComputeReachableTiles(PortMapGrid map, int startX, int startY)
     {
         var visited = new HashSet<(int X, int Y)>();

@@ -55,6 +55,15 @@ public sealed class JsonDataLoaderTests
             }
         }
 
+        Assert.Equal(5, catalog.Cannons.Count);
+        Assert.NotNull(catalog.FindCannon("cannon_pedrero"));
+        Assert.NotNull(catalog.FindCannon("cannon_demi_culverin"));
+        Assert.NotNull(catalog.FindCannon("cannon_culverin"));
+        Assert.NotNull(catalog.FindCannon("cannon_heavy_cannon"));
+        Assert.NotNull(catalog.FindCannon("cannon_chongtong"));
+        Assert.Equal("cannon_demi_culverin", catalog.FindCannon("cannon_demicannon")?.Id);
+        Assert.Equal("cannon_heavy_cannon", catalog.FindCannon("cannon_carronade")?.Id);
+
         Assert.Single(catalog.Leviathans);
         Assert.Equal("levi_atlantic_kraken", catalog.Leviathans[0].Id);
 

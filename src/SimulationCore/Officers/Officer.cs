@@ -146,4 +146,33 @@ public sealed class Officer
         OfficerRole.PortGovernor => "항구 총독",
         _ => "대기"
     };
+
+    public static string GetPersonalityLabelKo(string tag) => tag.ToLowerInvariant() switch
+    {
+        "loyal" => "충직",
+        "cautious" => "신중",
+        "greedy" => "탐욕",
+        "clever" => "영리",
+        "aggressive" => "호전",
+        "bold" => "대담",
+        "cynical" => "냉소",
+        "scholarly" => "학구",
+        "steadfast" => "강직",
+        "righteous" => "의리",
+        "craftsman" => "장인",
+        _ => tag
+    };
+
+    public static string FormatPersonalitiesKo(IEnumerable<string>? tags)
+    {
+        if (tags is null)
+        {
+            return "평범";
+        }
+
+        List<string> labels = tags.Where(t => !string.IsNullOrWhiteSpace(t))
+            .Select(GetPersonalityLabelKo)
+            .ToList();
+        return labels.Count > 0 ? string.Join(", ", labels) : "평범";
+    }
 }

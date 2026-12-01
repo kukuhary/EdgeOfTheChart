@@ -24,6 +24,7 @@ public static class JsonDataLoader
         var relicsFile = LoadRequiredFile<RelicsFileData>(Path.Combine(dataDirectory, "relics_and_figureheads.json"));
         var leviathansFile = LoadRequiredFile<LeviathansFileData>(Path.Combine(dataDirectory, "leviathans.json"));
         var tradeGoodsFile = LoadRequiredFile<TradeGoodsFileData>(Path.Combine(dataDirectory, "trade_goods.json"));
+        var cannonsFile = LoadRequiredFile<CannonsFileData>(Path.Combine(dataDirectory, "cannons.json"));
 
         string scenariosDir = Path.Combine(dataDirectory, "scenarios");
         if (!Directory.Exists(scenariosDir))
@@ -52,7 +53,16 @@ public static class JsonDataLoader
         ValidateUniqueIds(relicsFile.Items.Select(r => r.Id), "유물/선수상(relics_and_figureheads)");
         ValidateUniqueIds(leviathansFile.Leviathans.Select(l => l.Id), "거대 괴수(leviathans)");
         ValidateUniqueIds(tradeGoodsFile.TradeGoods.Select(g => g.Id), "교역품(trade_goods)");
+        ValidateUniqueIds(cannonsFile.Cannons.Select(c => c.Id), "대포(cannons)");
         ValidateUniqueIds(scenarios.Select(s => s.ScenarioId), "시나리오(scenarios)");
+
+        foreach (CannonData cannon in cannonsFile.Cannons)
+        {
+            if (cannon.MinRange < 1 || cannon.MaxRange < cannon.MinRange || cannon.BasePower <= 0)
+            {
+                throw new InvalidDataException($"대포 '{cannon.Id}'의 사거리 또는 위력 수치가 올바르지 않습니다.");
+            }
+        }
 
         foreach (ShipTemplateData ship in shipsFile.Ships)
         {
@@ -77,6 +87,7 @@ public static class JsonDataLoader
             RelicsAndFigureheads = relicsFile.Items,
             Leviathans = leviathansFile.Leviathans,
             TradeGoods = tradeGoodsFile.TradeGoods,
+            Cannons = cannonsFile.Cannons,
             Scenarios = scenarios
         };
     }

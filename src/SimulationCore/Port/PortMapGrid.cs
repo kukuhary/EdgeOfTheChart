@@ -198,4 +198,133 @@ public sealed class PortMapGrid
 
         return best;
     }
+
+    public IReadOnlyList<(double X, double Y)> FindPath(double startX, double startY, int goalTileX, int goalTileY)
+    {
+        if (goalTileX < 0 || goalTileX >= Width || goalTileY < 0 || goalTileY >= Height)
+        {
+            return Array.Empty<(double X, double Y)>();
+        }
+
+        int sx = Math.Clamp((int)Math.Floor(startX), 0, Width - 1);
+        int sy = Math.Clamp((int)Math.Floor(startY), 0, Height - 1);
+        if (!IsWalkable(sx, sy))
+        {
+            return Array.Empty<(double X, double Y)>();
+        }
+
+        int targetX = goalTileX;
+        int targetY = goalTileY;
+
+        if (!IsWalkable(targetX, targetY))
+        {
+            PortTileType clickedTile = GetTile(targetX, targetY);
+            if (clickedTile is not (PortTileType.Wall or PortTileType.Roof or PortTileType.Landmark or PortTileType.LampPost))
+            {
+                return Array.Empty<(double X, double Y)>();
+            }
+
+            // 건물 지붕/벽 클릭 시 반경 1~2타일 이내의 가장 가까운 보행 타일(남쪽 우선)로 보정
+            double bestDistSq = double.MaxValue;
+            bool foundNeighbor = false;
+            int bestX = targetX;
+            int bestY = targetY;
+
+            for (int radius = 1; radius <= 2 && !foundNeighbor; radius++)
+            {
+                for (int dy = radius; dy >= -radius; dy--)
+                {
+                    for (int dx = -radius; dx <= radius; dx++)
+                    {
+                        if (Math.Max(Math.Abs(dx), Math.Abs(dy)) != radius)
+                        {
+                            continue;
+                        }
+
+                        int nx = goalTileX + dx;
+                        int ny = goalTileY + dy;
+                        if (!IsWalkable(nx, ny))
+                        {
+                            continue;
+                        }
+
+                        double distSq = Math.Pow((nx + 0.5) - startX, 2) + Math.Pow((ny + 0.5) - startY, 2);
+                        if (!foundNeighbor || distSq < bestDistSq)
+                        {
+                            bestDistSq = distSq;
+                            bestX = nx;
+                            bestY = ny;
+                            foundNeighbor = true;
+                        }
+                    }
+                }
+            }
+
+            if (!foundNeighbor)
+            {
+                return Array.Empty<(double X, double Y)>();
+            }
+
+            targetX = bestX;
+            targetY = bestY;
+        }
+
+        if (sx == targetX && sy == targetY)
+        {
+            double cx = targetX + 0.5;
+            double cy = targetY + 0.5;
+            double distSq = Math.Pow(cx - startX, 2) + Math.Pow(cy - startY, 2);
+            return distSq > 0.15 * 0.15
+                ? new[] { (cx, cy) }
+                : Array.Empty<(double X, double Y)>();
+        }
+
+        var parent = new Dictionary<(int X, int Y), (int X, int Y)>();
+        var visited = new HashSet<(int X, int Y)> { (sx, sy) };
+        var queue = new Queue<(int X, int Y)>();
+        queue.Enqueue((sx, sy));
+
+        int[] dxs = { 0, 1, 0, -1 };
+        int[] dys = { 1, 0, -1, 0 };
+        bool reached = false;
+
+        while (queue.Count > 0)
+        {
+            (int cx, int cy) = queue.Dequeue();
+            if (cx == targetX && cy == targetY)
+            {
+                reached = true;
+                break;
+            }
+
+            for (int i = 0; i < 4; i++)
+            {
+                int nx = cx + dxs[i];
+                int ny = cy + dys[i];
+                if (!IsWalkable(nx, ny) || !visited.Add((nx, ny)))
+                {
+                    continue;
+                }
+
+                parent[(nx, ny)] = (cx, cy);
+                queue.Enqueue((nx, ny));
+            }
+        }
+
+        if (!reached)
+        {
+            return Array.Empty<(double X, double Y)>();
+        }
+
+        var path = new List<(double X, double Y)>();
+        var cur = (targetX, targetY);
+        while (cur != (sx, sy))
+        {
+            path.Add((cur.Item1 + 0.5, cur.Item2 + 0.5));
+            cur = parent[cur];
+        }
+
+        path.Reverse();
+        return path;
+    }
 }

@@ -158,11 +158,12 @@ theme_override_font_sizes/font_size = 13
 text = ""
 autowrap_mode = 3
 
-[node name="Scroll" type="ScrollContainer" parent="HudLayer/HudRoot/FacilityModal/VBox"]
+[node name="FacilityScroll" type="ScrollContainer" parent="HudLayer/HudRoot/FacilityModal/VBox"]
+unique_name_in_owner = true
 layout_mode = 2
 size_flags_vertical = 3
 
-[node name="FacilityBody" type="VBoxContainer" parent="HudLayer/HudRoot/FacilityModal/VBox/Scroll"]
+[node name="FacilityBody" type="VBoxContainer" parent="HudLayer/HudRoot/FacilityModal/VBox/FacilityScroll"]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
@@ -211,12 +212,61 @@ theme_override_font_sizes/font_size = 13
 text = ""
 autowrap_mode = 3
 
-[node name="Scroll" type="ScrollContainer" parent="HudLayer/HudRoot/OfficerManageModal/VBox"]
+[node name="OfficerScroll" type="ScrollContainer" parent="HudLayer/HudRoot/OfficerManageModal/VBox"]
+unique_name_in_owner = true
 layout_mode = 2
 size_flags_vertical = 3
 
-[node name="OfficerManageBody" type="VBoxContainer" parent="HudLayer/HudRoot/OfficerManageModal/VBox/Scroll"]
+[node name="OfficerManageBody" type="VBoxContainer" parent="HudLayer/HudRoot/OfficerManageModal/VBox/OfficerScroll"]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_constants/separation = 8
+
+[node name="DepartureWarningModal" type="PanelContainer" parent="HudLayer/HudRoot"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -240.0
+offset_top = -130.0
+offset_right = 240.0
+offset_bottom = 130.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="VBox" type="VBoxContainer" parent="HudLayer/HudRoot/DepartureWarningModal"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="Title" type="Label" parent="HudLayer/HudRoot/DepartureWarningModal/VBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.76, 0.38, 1)
+theme_override_font_sizes/font_size = 17
+text = "출항 전 주의"
+
+[node name="LblDepartureWarnings" type="Label" parent="HudLayer/HudRoot/DepartureWarningModal/VBox"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 3
+text = ""
+autowrap_mode = 3
+
+[node name="BtnRow" type="HBoxContainer" parent="HudLayer/HudRoot/DepartureWarningModal/VBox"]
+layout_mode = 2
+theme_override_constants/separation = 10
+alignment = 2
+
+[node name="BtnCancelDepart" type="Button" parent="HudLayer/HudRoot/DepartureWarningModal/VBox/BtnRow"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "돌아가기"
+
+[node name="BtnConfirmDepart" type="Button" parent="HudLayer/HudRoot/DepartureWarningModal/VBox/BtnRow"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "경고 무시하고 출항"

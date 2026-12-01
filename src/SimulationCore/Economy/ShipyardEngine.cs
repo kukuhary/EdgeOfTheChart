@@ -5,14 +5,6 @@ using EdgeOfTheChart.SimulationCore.World;
 
 namespace EdgeOfTheChart.SimulationCore.Economy;
 
-public sealed record CannonSpec(
-    string Id,
-    string NameKo,
-    int Price,
-    int DamageBonus,
-    int RangeTiles,
-    int MinIndustryDev);
-
 public sealed record ShipPurchaseResult(
     bool Success,
     bool RequiresReplacement,
@@ -21,17 +13,17 @@ public sealed record ShipPurchaseResult(
 
 public static class ShipyardEngine
 {
-    public static IReadOnlyList<CannonSpec> Cannons { get; } = new[]
+    public static IReadOnlyList<CannonData> GetCannons(MasterDataCatalog catalog)
     {
-        new CannonSpec("cannon_pedrero", "페드레로 소형포", 0, 0, 3, 0),
-        new CannonSpec("cannon_culverin", "컬버린 장포", 600, 12, 5, 40),
-        new CannonSpec("cannon_demicannon", "데미캐논 중포", 1200, 22, 4, 55),
-        new CannonSpec("cannon_carronade", "캐로네이드 근접포", 1600, 32, 2, 65),
-        new CannonSpec("cannon_chongtong", "천자총통", 2100, 38, 5, 70)
-    };
+        ArgumentNullException.ThrowIfNull(catalog);
+        return catalog.Cannons;
+    }
 
-    public static CannonSpec? FindCannon(string cannonId) =>
-        Cannons.FirstOrDefault(c => string.Equals(c.Id, cannonId, StringComparison.Ordinal));
+    public static CannonData? FindCannon(MasterDataCatalog catalog, string cannonId)
+    {
+        ArgumentNullException.ThrowIfNull(catalog);
+        return catalog.FindCannon(cannonId);
+    }
 
     public static IReadOnlyList<ShipTemplateData> GetAvailableShipTemplates(
         PortState port,
@@ -352,11 +344,13 @@ public static class ShipyardEngine
 
     public static (bool Success, string Message) EquipCannon(
         WorldState state,
+        MasterDataCatalog catalog,
         string portId,
         string shipId,
         string cannonTypeId)
     {
         ArgumentNullException.ThrowIfNull(state);
+        ArgumentNullException.ThrowIfNull(catalog);
 
         Ship? ship = state.PlayerFleet.Ships.FirstOrDefault(s => string.Equals(s.Id, shipId, StringComparison.Ordinal));
         if (ship is null)
@@ -364,13 +358,14 @@ public static class ShipyardEngine
             return (false, "대상 선박을 찾을 수 없습니다.");
         }
 
-        CannonSpec? spec = FindCannon(cannonTypeId);
+        CannonData? spec = catalog.FindCannon(cannonTypeId);
         if (spec is null)
         {
             return (false, "존재하지 않는 대포 종류입니다.");
         }
 
-        if (string.Equals(ship.CannonTypeId, cannonTypeId, StringComparison.Ordinal))
+        string currentCanonicalId = catalog.FindCannon(ship.CannonTypeId)?.Id ?? ship.CannonTypeId;
+        if (string.Equals(currentCanonicalId, spec.Id, StringComparison.Ordinal))
         {
             return (false, $"이미 '{spec.NameKo}'이(가) 장착되어 있습니다.");
         }
